@@ -73,6 +73,7 @@ Tất cả trường bắt buộc `NOT NULL`, ngoại trừ `products.category`.
 
 - Ràng buộc khai báo dùng hành vi xóa mặc định `NO ACTION`. MVP coi snapshot bất biến sau khi import thành công, không có REST API cập nhật/xóa.
 - Chỉ mục ban đầu ngoài PK và UNIQUE gồm `datasets(imported_at DESC, id DESC)`, `sales_orders(dataset_id, order_date)`, `sales_orders(dataset_id, customer_id, order_date)` và `sales_lines(dataset_id, product_id)`. Khi có kết quả đo, xem truy vấn và chi phí ghi trước khi mở rộng chỉ mục.
+- Truy vấn analytics giữ bộ lọc dataset và ngày trên `sales_orders`. Customer Analytics nhóm đơn trong kỳ theo khách và dùng chỉ mục `(dataset_id, customer_id, order_date)` để tìm đơn đầu tiên trong lịch sử. PostgreSQL materialize tập khách đang hoạt động trong mỗi câu SQL cần dùng phân nhóm, giúp tránh tính lại ngày mua đầu tiên khi nối với xu hướng ngày.
 - Tính doanh thu và lợi nhuận bằng toán tử `numeric`, giữ phép tổng và phép chia tỷ lệ ở kiểu chính xác. PostgreSQL hỗ trợ cộng và nhân chính xác trên `numeric` trong phạm vi kiểu. [PostgreSQL Numeric Types](https://www.postgresql.org/docs/current/datatype-numeric.html)
 
 ## Transaction nhập và truy vết nguồn

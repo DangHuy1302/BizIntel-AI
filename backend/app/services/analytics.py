@@ -78,7 +78,11 @@ def customer_activity(dataset_id, scope):
         .where(history.c.dataset_id == dataset_id, history.c.customer_id == period_orders.c.customer_id)
         .order_by(history.c.order_date).limit(1).scalar_subquery()
     )
-    return select(period_orders, first_order.label("first_order_date")).cte("customer_activity")
+    # Resolve the indexed first order once per active customer before joining daily orders.
+    return (
+        select(period_orders, first_order.label("first_order_date"))
+        .cte("customer_activity").prefix_with("MATERIALIZED", dialect="postgresql")
+    )
 
 
 def customer_counts(connection, activity, start):
