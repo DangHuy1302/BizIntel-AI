@@ -1,6 +1,6 @@
 # Lộ trình phát triển
 
-M0 là giai đoạn 01. Giai đoạn 02 triển khai M1, M2 và phần Overview của M3. M3–M6 hoàn thiện MVP sau khi luồng nhập ổn định. Xem kết quả chạy và kiểm thử hiện tại trong [README](../README.md).
+M0 là giai đoạn 01. Giai đoạn 02 triển khai M1, M2 và phần Overview của M3. Giai đoạn 03 hoàn thiện Sales và Customers của M3. M4 tiếp tục với Copilot cục bộ, tool chỉ đọc và bằng chứng KPI trước bước tích hợp Gemini tùy chọn. Xem kết quả chạy và kiểm thử hiện tại trong [README](../README.md).
 
 | Milestone | Nội dung | Phụ thuộc | Điều kiện hoàn tất |
 | --- | --- | --- | --- |

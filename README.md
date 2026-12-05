@@ -6,7 +6,7 @@ BizIntel AI chuyển dữ liệu bán hàng từ CSV hoặc Excel thành dashboa
 
 ## Trạng thái phát triển
 
-**Giai đoạn 02 · Nền tảng, nhập dữ liệu và Overview.** Health API, migration PostgreSQL, Data Sources và Overview đã chạy qua Docker Compose trên Windows. Data Sources hỗ trợ CSV/XLSX, lỗi theo dòng/cột, loại trùng và chọn snapshot. Overview có KPI, so sánh kỳ, xu hướng ngày và bảng số liệu. Sales, Customers, AI Copilot, Reports và Settings đang hiển thị trạng thái chờ triển khai.
+**Giai đoạn 03 · Analytics.** Overview, Sales và Customers đã chạy và kiểm thử qua Docker Compose trên Windows. Cả ba màn hình dùng chung bộ lọc và đối chiếu KPI trên cùng snapshot PostgreSQL. Data Sources hỗ trợ CSV/XLSX, phát hiện lỗi theo dòng/cột, loại trùng và chọn snapshot. AI Copilot, Reports và Settings đang chờ triển khai.
 
 ## Chạy trên Windows
 
@@ -34,6 +34,7 @@ docker compose up --build -d --wait
 1. Mở **Data Sources** và tải một trong hai tệp mẫu giả lập [CSV](fixtures/synthetic/sales-demo.csv) hoặc [XLSX](fixtures/synthetic/sales-demo.xlsx).
 2. Chọn tệp, bấm **Nhập dữ liệu** rồi **Mở Overview**. Kết quả nhập hiển thị 7 dòng hợp lệ và 3 dòng chưa phân loại. Nhập lại cùng tệp để xem thông báo tái sử dụng dataset.
 3. Chọn từ 04/01/2025 đến hết 06/01/2025 và bấm **Áp dụng**. Kết quả là doanh thu **550 VND**, lợi nhuận gộp **210 VND**, **4** đơn, **3** khách và doanh thu tăng **120%** so với kỳ liền trước.
+4. Để xem xu hướng dài hơn, tải **CSV bán hàng 2025** trong Data Sources và nhập [bộ dữ liệu tổng hợp 14.602 dòng](fixtures/synthetic/business-demo.csv). Trên Sales, chọn nửa cuối năm 2025 và nhóm theo tháng. Trên Customers, chọn tháng 12/2025 để xem xu hướng ngày, tần suất mua và xếp hạng khách. Dùng seed `20250301` để tái tạo tệp theo [hướng dẫn fixture](fixtures/synthetic/README.md).
 
 ## Ảnh giao diện thực tế
 
@@ -42,6 +43,10 @@ docker compose up --build -d --wait
 ![Overview hiển thị KPI và biểu đồ từ dữ liệu đã nhập](docs/screenshots/overview.png)
 
 ![Data Sources hiển thị kết quả nhập lại và hai bộ dữ liệu mẫu](docs/screenshots/data-sources.png)
+
+![Sales hiển thị KPI, xu hướng theo tháng và xếp hạng sản phẩm](docs/screenshots/sales.png)
+
+![Customers hiển thị nhóm khách, tần suất và xếp hạng doanh thu](docs/screenshots/customers.png)
 
 ## Kiến trúc hiện tại
 
@@ -70,7 +75,9 @@ npm.cmd run test:e2e
 Pop-Location
 ```
 
-Đã kiểm chứng trên Windows với Python 3.14, Node.js 22, Docker Desktop và Microsoft Edge. Pytest kiểm tra parser, HTTP trên Compose và KPI. Vitest kiểm tra định dạng ngày, tiền và tỷ lệ. Playwright kiểm tra nhập file, bộ lọc sau tải lại, hiển thị lỗi và layout 360 px. Bộ `backend/tests/test_transactions.py` đã kiểm tra rollback và cạnh tranh hash trên PostgreSQL trong một database tạm được migrate riêng.
+Đã kiểm chứng trên Windows với Python 3.14, Node.js 22, Docker Desktop và Microsoft Edge. Pytest kiểm tra parser, HTTP qua Compose, phân trang, tỷ lệ và đối chiếu KPI giữa ba màn hình. Vitest kiểm tra khoảng ngày, số 0 và số liệu tiền chính xác. Playwright kiểm tra nhập file, giữ bộ lọc, bảng và biểu đồ, phân trang, trạng thái rỗng/lỗi và giao diện ở 360 px. Hai ca giao dịch PostgreSQL chạy riêng trên database tạm đã áp migration.
+
+Đo p95 cục bộ với 30 request tuần tự cho mỗi endpoint sau warmup, trên snapshot tổng hợp 14.602 dòng và kỳ nửa cuối 2025. Overview đạt **68,2 ms**, Sales theo sản phẩm **61,0 ms**, Customers **89,5 ms**. Bộ đo hiệu năng ở ngưỡng 50.000 dòng thuộc đợt chốt MVP.
 
 ## Roadmap
 
@@ -78,7 +85,7 @@ Pop-Location
 | --- | --- |
 | M0 · Thiết kế | Hoàn thành tài liệu và hợp đồng. |
 | M1–M2 · Nền tảng và nhập liệu | Đã chạy và kiểm thử trên Windows. |
-| M3 · Analytics | Overview đã chạy và kiểm thử. Sales và Customers là phần triển khai tiếp theo. |
+| M3 · Analytics | Overview, Sales và Customers đã chạy và kiểm thử. Phân tích theo khu vực cần trường khu vực trong schema nguồn. |
 | M4–M6 · Copilot, báo cáo, cấu hình và chốt MVP | Chờ triển khai theo [lộ trình](docs/ROADMAP.md). |
 
 ## MVP dự kiến
@@ -87,8 +94,8 @@ Pop-Location
 | --- | --- |
 | Overview | Theo dõi doanh thu, lợi nhuận gộp, đơn hàng, khách hàng và xu hướng so với kỳ liền trước. |
 | Data Sources | Nhập CSV/XLSX, đọc lỗi theo dòng và chọn bộ dữ liệu để phân tích. |
-| Sales | Xem doanh thu và lợi nhuận theo ngày, tháng, sản phẩm và danh mục. |
-| Customers | Xem khách mới, khách quay lại và tỷ lệ mua lặp trong kỳ. |
+| Sales | So sánh KPI bán hàng với kỳ trước, xem xu hướng ngày/tháng và xếp hạng theo sản phẩm hoặc danh mục. |
+| Customers | Theo dõi khách mới, khách quay lại, mua lặp, doanh thu mỗi khách, xu hướng và xếp hạng theo doanh thu. |
 | AI Copilot | Hỏi đáp dựa trên các công cụ phân tích của ứng dụng và xem kỳ, nguồn cùng bằng chứng. |
 | Reports | Xem báo cáo KPI và tải bản CSV theo bộ lọc đang chọn. |
 | Settings | Chọn ngôn ngữ mặc định, bật quyền sử dụng Gemini và xem trạng thái cấu hình. |
