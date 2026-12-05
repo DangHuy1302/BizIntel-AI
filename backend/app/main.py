@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
 from app.copilot.contracts import CopilotRequest, CopilotResult
+from app.copilot.gemini_service import run_gemini
 from app.copilot.service import run_local
 from app.db import engine, settings
 from app.errors import ApiError, limit_error, unsupported_file
@@ -77,9 +78,9 @@ async def request_context(request: Request, call_next):
     response.headers["X-Request-ID"] = request.state.request_id
     response.headers["Cache-Control"] = "no-store"
     route = getattr(request.scope.get("route"), "path", "unmatched")
-    log.info("%s %s %s %dms request_id=%s code=%s", request.method, route, response.status_code,
+    log.info("%s %s %s %dms request_id=%s code=%s fallback=%s", request.method, route, response.status_code,
              (perf_counter() - started) * 1000, request.state.request_id,
-             getattr(request.state, "error_code", "-"))
+             getattr(request.state, "error_code", "-"), getattr(request.state, "fallback_reason", "-"))
     return response
 
 
@@ -181,10 +182,13 @@ def load_copilot_scope(dataset_id, data):
 
 
 @app.post(f"{PREFIX}/datasets/{{dataset_id}}/copilot", response_model=CopilotResult)
-async def dataset_copilot(dataset_id: UUID, data: CopilotRequest):
+async def dataset_copilot(dataset_id: UUID, data: CopilotRequest, request: Request):
     dataset, scope, locale = await run_in_threadpool(load_copilot_scope, dataset_id, data)
-    fallback = "gemini_unconfigured" if data.mode == "gemini" else None
-    return await run_in_threadpool(run_local, engine, data, dataset, scope, locale, fallback)
+    if data.mode == "gemini":
+        result = await run_gemini(engine, data, dataset, scope, locale)
+        request.state.fallback_reason = result["fallback_reason"] or "-"
+        return result
+    return await run_in_threadpool(run_local, engine, data, dataset, scope, locale)
 
 
 @app.post(f"{PREFIX}/datasets", status_code=201, response_model=ImportResult,

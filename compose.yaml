@@ -23,6 +23,9 @@ services:
       DB_NAME: ${POSTGRES_DB:-bizintel}
       DB_USER: ${APP_DB_USER:-bizintel_app}
       DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+      GEMINI_ENABLED: ${GEMINI_ENABLED:-false}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       MIGRATION_DB_USER: ${POSTGRES_USER:-bizintel_migrator}
       MIGRATION_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:

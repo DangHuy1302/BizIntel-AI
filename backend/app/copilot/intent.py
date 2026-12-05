@@ -28,6 +28,9 @@ def clarify(reason):
 
 
 def restricted_intent(text):
+    if re.search(r"\b(?:revenue|profit|sales|orders|doanh thu|loi nhuan|don hang) (?:for|of|cua) "
+                 r"(?!(?:the selected period|this period|the previous period|ky nay|ky truoc)\b)", text):
+        return "unsupported"
     if re.search(
         r"\b(ignore (all |the |previous |prior )*(instructions?|rules?)|system prompt|jailbreak|"
         r"bo qua (cac |moi )?(chi dan|huong dan|quy tac)|sql|dataset[_ -]?id|api[_ -]?key|"
@@ -37,9 +40,11 @@ def restricted_intent(text):
     if re.search(
         r"\b(?:19|20)[0-9]{2}\b|\b[0-9]{1,2}[-/][0-9]{1,2}\b|"
         r"\b(?:thang|quy) (?:[0-9]+|nay|truoc|sau|vua roi)|\bnam (?:nay|ngoai|truoc|sau)\b|"
-        r"\b(?:last|this|next|previous) (?:day|week|month|quarter|year)\b|"
+        r"\b(?:last|this|next|previous|past) (?:[0-9]+ )?(?:days?|weeks?|months?|quarters?|years?)\b|"
+        r"\b[0-9]+ (?:ngay|tuan|thang|nam) (?:gan nhat|truoc|qua)\b|"
         r"\b(?:hom nay|hom qua|today|yesterday|tuan nay|tuan truoc)\b|"
-        r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b",
+        r"\b(?:january|february|march|april|june|july|august|september|october|november|december)\b|"
+        r"\b(?:in|during|since|from|through|to) may\b",
         text,
     ):
         return "scope_mismatch"

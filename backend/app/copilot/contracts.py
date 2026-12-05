@@ -136,7 +136,7 @@ Template = Literal["overview", "comparison", "trend", "ranking", "customers"]
 
 class Section(StrictModel):
     template_id: Template
-    evidence_ids: list[Annotated[str, Field(pattern=r"^e[1-9][0-9]?$")]] = Field(min_length=1, max_length=12)
+    evidence_ids: list[str] = Field(min_length=1, max_length=12)
 
 
 class Presentation(StrictModel):
