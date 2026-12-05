@@ -4,6 +4,6 @@ SQLAlchemy==2.0.48
 alembic==1.18.4
 psycopg[binary]==3.3.3
 pydantic==2.12.5
-python-multipart==0.0.22
+python-multipart==0.0.31
 openpyxl==3.1.5
 defusedxml==0.7.1
