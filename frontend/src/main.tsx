@@ -3,6 +3,7 @@ import { BarChart3, ChartNoAxesCombined, Database, FileText, LayoutDashboard, Me
 import { useState } from 'react'
 import { DataSources } from './DataSources'
 import { Customers } from './Customers'
+import { Copilot } from './Copilot'
 import { Overview } from './Overview'
 import { Sales } from './Sales'
 import { useResource } from './resource'
@@ -32,7 +33,7 @@ function App() {
       <button className="menu-button" aria-label="Menu điều hướng" aria-expanded={menu} aria-controls="main-nav"
         onClick={() => setMenu(!menu)}><Menu size={22} /></button>
       <nav id="main-nav" aria-label="Điều hướng chính" className={menu ? 'nav open' : 'nav'}>
-        {pages.map(item => <a key={item.path} href={item.path + (['/', '/sales', '/customers'].includes(item.path) ? location.search : '')}
+        {pages.map(item => <a key={item.path} href={item.path + (['/', '/sales', '/customers', '/copilot'].includes(item.path) ? location.search : '')}
           aria-current={item.path === page.path ? 'page' : undefined}><item.icon size={18} />{item.title}</a>)}
       </nav>
     </aside>
@@ -45,8 +46,9 @@ function App() {
         {page.path === '/' ? <Overview search={search} /> : page.path === '/sources' ? <DataSources /> :
           page.path === '/sales' ? <Sales search={search} /> :
           page.path === '/customers' ? <Customers search={search} /> :
+          page.path === '/copilot' ? <Copilot search={search} /> :
           <section className="panel empty-state"><span className="tile-icon blue"><page.icon size={22} /></span>
-            <h2>Chưa triển khai trong giai đoạn 03</h2><a className="button secondary" href="/">Quay về Overview</a>
+            <h2>Chưa triển khai</h2><a className="button secondary" href="/">Quay về Overview</a>
           </section>}
       </div>
     </main>

@@ -5,12 +5,17 @@ import { displayPeriod, selectedDays, shiftDay } from './format'
 import { useResource } from './resource'
 import { Loading, RequestError } from './shared'
 
+export function defaultDays(dataset: Dataset) {
+  const start = shiftDay(dataset.max_order_date, -29)
+  return { from: start < dataset.min_order_date ? dataset.min_order_date : start, to: dataset.max_order_date }
+}
+
 function Filters({ dataset, list, days, path }: {
   dataset: Dataset; list: DatasetPage; days: ReturnType<typeof selectedDays>; path: string
 }) {
-  const startDefault = shiftDay(dataset.max_order_date, -29)
-  const [start, setStart] = useState(days?.from ?? (startDefault < dataset.min_order_date ? dataset.min_order_date : startDefault))
-  const [end, setEnd] = useState(days?.to ?? dataset.max_order_date)
+  const initial = days ?? defaultDays(dataset)
+  const [start, setStart] = useState(initial.from)
+  const [end, setEnd] = useState(initial.to)
   const [invalid, setInvalid] = useState(false)
 
   function apply(event: FormEvent) {
@@ -46,7 +51,7 @@ function Filters({ dataset, list, days, path }: {
 }
 
 export function AnalyticsFrame({ search, path, children }: {
-  search: URLSearchParams; path: string; children: (base: string, params: URLSearchParams) => ReactNode
+  search: URLSearchParams; path: string; children: (base: string, params: URLSearchParams, dataset: Dataset) => ReactNode
 }) {
   const list = useResource<DatasetPage>('/datasets?limit=50')
   const datasetId = search.get('dataset') || list.value?.items[0]?.id
@@ -66,7 +71,7 @@ export function AnalyticsFrame({ search, path, children }: {
   const params = new URLSearchParams(days ? { from: days.from, to: shiftDay(days.to, 1) } : {})
   return <>
     <Filters key={metadata.value.id} dataset={metadata.value} list={list.value} days={days} path={path} />
-    {children('/datasets/' + metadata.value.id + '/analytics', params)}
+    {children('/datasets/' + metadata.value.id + '/analytics', params, metadata.value)}
   </>
 }
 
