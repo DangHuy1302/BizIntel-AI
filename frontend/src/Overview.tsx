@@ -1,49 +1,10 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowUpRight, CalendarDays, Database, Filter, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-react'
+import { ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { Dataset, DatasetPage, OverviewData, Point } from './api'
-import { count, displayDay, displayPeriod, money, percentage, shiftDay } from './format'
+import type { OverviewData, Point } from './api'
+import { count, displayDay, money, percentage } from './format'
 import { useResource } from './resource'
 import { Loading, RequestError } from './shared'
-
-function Filters({ dataset, list, search }: { dataset: Dataset; list: DatasetPage; search: URLSearchParams }) {
-  const startDefault = shiftDay(dataset.max_order_date, -29)
-  const currentStart = search.get('from') || (startDefault < dataset.min_order_date ? dataset.min_order_date : startDefault)
-  const currentEnd = search.get('to') || dataset.max_order_date
-  const [start, setStart] = useState(currentStart)
-  const [end, setEnd] = useState(currentEnd)
-  const [invalid, setInvalid] = useState(false)
-
-  function apply(event: FormEvent) {
-    event.preventDefault()
-    if (end < start || (Date.parse(end) - Date.parse(start)) / 86400000 >= 366) {
-      setInvalid(true)
-      return
-    }
-    location.assign('/?' + new URLSearchParams({ dataset: dataset.id, from: start, to: end }))
-  }
-
-  return <section className="panel filter-panel" aria-label="Bộ lọc tổng quan">
-    <form onSubmit={apply} className="filters">
-      <label className="dataset-select"><span><Database size={14} /> Bộ dữ liệu</span>
-        <select value={dataset.id} onChange={event => location.assign('/?dataset=' + event.target.value)}>
-          {!list.items.some(item => item.id === dataset.id) && <option value={dataset.id}>{dataset.original_name}</option>}
-          {list.items.map(item => <option key={item.id} value={item.id}>{item.original_name}</option>)}
-        </select>
-      </label>
-      <label><span><CalendarDays size={14} /> Từ ngày</span>
-        <input type="date" min="1901-01-01" max="2099-12-31" required value={start}
-          onChange={event => { setStart(event.target.value); setInvalid(false) }} />
-      </label>
-      <label><span>Đến hết ngày</span>
-        <input type="date" min="1901-01-01" max="2099-12-31" required value={end}
-          onChange={event => { setEnd(event.target.value); setInvalid(false) }} />
-      </label>
-      <button className="button primary" type="submit"><Filter size={16} /> Áp dụng</button>
-    </form>
-    {invalid && <p className="form-error" role="alert">Chọn khoảng ngày hợp lệ từ 1 đến 366 ngày.</p>}
-  </section>
-}
+import { AnalysisPeriod, AnalyticsFrame, MetricCards } from './AnalyticsFrame'
 
 function TrendTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: Point }[] }) {
   const point = payload?.[0]?.payload
@@ -65,14 +26,8 @@ function Dashboard({ data }: { data: OverviewData }) {
       note: count(data.comparison.metrics.customers) + ' khách kỳ trước' },
   ]
   return <>
-    <div className="period-strip"><CalendarDays size={16} /> <b>{displayPeriod(data.scope.from, data.scope.to)}</b>
-      <span>Kỳ trước {displayPeriod(data.comparison.from, data.comparison.to)}</span></div>
-    <div className="metric-grid">
-      {metrics.map(({ label, value, icon: Icon, color, note }) => <article className="panel metric" key={label}>
-        <div className="metric-label"><span className={'tile-icon ' + color}><Icon size={19} /></span>{label}</div>
-        <strong>{value}</strong><div className="metric-note">{note}</div>
-      </article>)}
-    </div>
+    <AnalysisPeriod scope={data.scope} comparison={data.comparison} />
+    <MetricCards items={metrics} />
     <section className="panel trend">
       <div className="chart-head"><div><h2>Xu hướng bán hàng</h2><p>{data.scope.source_name} · VND</p></div>
         <div className="legend"><span><i />Doanh thu</span><span><i />Lợi nhuận gộp</span></div>
@@ -102,30 +57,15 @@ function Dashboard({ data }: { data: OverviewData }) {
   </>
 }
 
-export function Overview({ search }: { search: URLSearchParams }) {
-  const list = useResource<DatasetPage>('/datasets?limit=50')
-  const datasetId = search.get('dataset') || list.value?.items[0]?.id
-  const metadata = useResource<Dataset>(datasetId ? '/datasets/' + encodeURIComponent(datasetId) : null)
-  const from = search.get('from')
-  const to = search.get('to')
-  const validDates = from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to)
-    && Number.isFinite(Date.parse(to))
-  const dates = validDates ? '?' + new URLSearchParams({ from, to: shiftDay(to, 1) }) : ''
-  const result = useResource<OverviewData>(metadata.value ? '/datasets/' + metadata.value.id + '/analytics/overview' + dates : null)
+function OverviewContent({ base, dates }: { base: string; dates: URLSearchParams }) {
+  const result = useResource<OverviewData>(base + '/overview?' + dates)
+  if (result.loading) return <Loading label="Đang tính KPI…" />
+  if (result.error) return <RequestError error={result.error} retry={result.retry} />
+  return result.value && <Dashboard data={result.value} />
+}
 
-  if (list.error) return <RequestError error={list.error} retry={list.retry} />
-  if (metadata.error) return <><RequestError error={metadata.error} retry={metadata.retry} />
-    <a className="button secondary mt-4" href="/sources">Chọn bộ dữ liệu</a></>
-  if (list.loading || metadata.loading) return <Loading label="Đang tải bộ dữ liệu…" />
-  if (!metadata.value || !list.value) return <section className="panel empty-state">
-    <span className="tile-icon blue"><Database size={24} /></span><h2>Chưa có bộ dữ liệu</h2>
-    <p>Nhập tệp bán hàng để xem KPI và xu hướng.</p>
-    <a className="button primary" href="/sources">Nhập dữ liệu <ArrowUpRight size={16} /></a>
-  </section>
-  return <>
-    <Filters key={metadata.value.id} dataset={metadata.value} list={list.value} search={validDates ? search : new URLSearchParams()} />
-    {result.loading && <Loading label="Đang tính KPI…" />}
-    {result.error && <RequestError error={result.error} retry={result.retry} />}
-    {result.value && <Dashboard data={result.value} />}
-  </>
+export function Overview({ search }: { search: URLSearchParams }) {
+  return <AnalyticsFrame search={search} path="/">
+    {(base, dates) => <OverviewContent base={base} dates={dates} />}
+  </AnalyticsFrame>
 }

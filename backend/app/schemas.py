@@ -31,12 +31,15 @@ class ImportResult(BaseModel):
     reused: bool
 
 
-class Metrics(BaseModel):
+class SalesTotals(BaseModel):
     revenue: str
     gross_profit: str
     orders: int
-    customers: int
     gross_margin_pct: str | None
+
+
+class Metrics(SalesTotals):
+    customers: int
     new_customers: int
     returning_customers: int
     repeat_customers: int
@@ -71,3 +74,39 @@ class Overview(BaseModel):
     comparison: Comparison
     revenue_growth_pct: str | None
     series: list[DailyPoint]
+
+
+SalesGroup = Literal["day", "month", "product", "category"]
+SalesMetric = Literal["revenue", "gross_profit"]
+
+
+class SalesMetrics(SalesTotals):
+    average_order_value: str | None
+
+
+class SalesComparison(Period):
+    metrics: SalesMetrics
+
+
+class Pagination(BaseModel):
+    total: int
+    limit: int
+    offset: int
+
+
+class SalesItem(BaseModel):
+    group_key: str | None
+    label: str | None
+    revenue: str
+    gross_profit: str
+
+
+class SalesAnalytics(BaseModel):
+    scope: Scope
+    group_by: SalesGroup
+    metric: SalesMetric
+    metrics: SalesMetrics
+    comparison: SalesComparison
+    revenue_growth_pct: str | None
+    items: list[SalesItem]
+    pagination: Pagination | None

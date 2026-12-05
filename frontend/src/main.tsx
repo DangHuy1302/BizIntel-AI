@@ -3,6 +3,7 @@ import { BarChart3, ChartNoAxesCombined, Database, FileText, LayoutDashboard, Me
 import { useState } from 'react'
 import { DataSources } from './DataSources'
 import { Overview } from './Overview'
+import { Sales } from './Sales'
 import { useResource } from './resource'
 import './styles.css'
 
@@ -30,7 +31,7 @@ function App() {
       <button className="menu-button" aria-label="Menu điều hướng" aria-expanded={menu} aria-controls="main-nav"
         onClick={() => setMenu(!menu)}><Menu size={22} /></button>
       <nav id="main-nav" aria-label="Điều hướng chính" className={menu ? 'nav open' : 'nav'}>
-        {pages.map(item => <a key={item.path} href={item.path + (item.path === '/' ? location.search : '')}
+        {pages.map(item => <a key={item.path} href={item.path + (['/', '/sales', '/customers'].includes(item.path) ? location.search : '')}
           aria-current={item.path === page.path ? 'page' : undefined}><item.icon size={18} />{item.title}</a>)}
       </nav>
     </aside>
@@ -41,6 +42,7 @@ function App() {
       <div className="content">
         <div className="page-heading"><h1>{page.title}</h1><p>{page.description}</p></div>
         {page.path === '/' ? <Overview search={search} /> : page.path === '/sources' ? <DataSources /> :
+          page.path === '/sales' ? <Sales search={search} /> :
           <section className="panel empty-state"><span className="tile-icon blue"><page.icon size={22} /></span>
             <h2>Chưa triển khai trong giai đoạn 02</h2><a className="button secondary" href="/">Quay về Overview</a>
           </section>}

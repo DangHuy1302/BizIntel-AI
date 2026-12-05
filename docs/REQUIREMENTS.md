@@ -46,6 +46,7 @@ Lỗi toàn file áp dụng rollback hoàn toàn. Phản hồi dữ liệu sai t
 | `orders` | Số `order_id` phân biệt trong kỳ. |
 | `customers` | Số `customer_id` phân biệt có đơn trong kỳ. |
 | `gross_margin_pct` | `100 × gross_profit / revenue` khi doanh thu lớn hơn 0. Trả `null` khi mẫu số bằng 0. |
+| `average_order_value` | `revenue / orders`, làm tròn half-up tới 1 VND. Trả `null` khi không có đơn. |
 | `revenue_growth_pct` | `100 × (doanh thu kỳ hiện tại − doanh thu kỳ trước) / doanh thu kỳ trước` khi kỳ hiện tại có dữ liệu và doanh thu kỳ trước lớn hơn 0. Các trường hợp còn lại trả `null`. |
 | `new_customers`, `returning_customers` | Trong số khách có đơn trong kỳ, nhóm mới có đơn đầu tiên trong lịch sử dataset nằm trong kỳ. Nhóm quay lại có đơn đầu tiên trước kỳ. Hai nhóm cộng lại bằng `customers`. |
 | `repeat_customers`, `repeat_rate_pct` | Khách mua lặp có từ hai đơn phân biệt trong kỳ. Tỷ lệ là `100 × repeat_customers / customers`, trả `null` khi số khách bằng 0. |

@@ -11,7 +11,7 @@ API dự kiến dùng prefix `/api/v1`. FastAPI sinh OpenAPI từ schema Pydanti
 | `POST /datasets` | Nhập một file qua multipart `file`. | `201` nếu tạo mới hoặc `200` khi đã có cùng hash. Body `{dataset, reused}`. |
 | `GET /datasets/{dataset_id}` | Lấy metadata của một dataset. | Đối tượng `Dataset`. |
 | `GET /datasets/{dataset_id}/analytics/overview` | Tổng quan, xu hướng ngày và KPI kỳ trước. | `ReportSummary` kèm `series`. |
-| `GET /datasets/{dataset_id}/analytics/sales` | Doanh thu/lợi nhuận theo ngày, tháng, sản phẩm hoặc danh mục. | `{scope, group_by, metric, items, pagination}`. |
+| `GET /datasets/{dataset_id}/analytics/sales` | KPI, so sánh kỳ, xu hướng và xếp hạng bán hàng. | `{scope, metrics, comparison, revenue_growth_pct, group_by, metric, items, pagination}`. |
 | `GET /datasets/{dataset_id}/analytics/customers` | Số khách, phân nhóm và mua lặp. | `{scope, customers, new_customers, returning_customers, repeat_customers, repeat_rate_pct}`. |
 | `POST /datasets/{dataset_id}/copilot` | Phân tích một câu hỏi hoặc query có kiểu. | `CopilotResult`, bao gồm kết quả cục bộ khi cần fallback. |
 | `GET /datasets/{dataset_id}/reports/summary` | Bản xem trước tổng hợp. | `ReportSummary`. |
@@ -32,6 +32,8 @@ API dự kiến dùng prefix `/api/v1`. FastAPI sinh OpenAPI từ schema Pydanti
 `ReportSummary = {scope, metrics, comparison: {from, to, has_data, metrics}, revenue_growth_pct}`. Overview bổ sung `series` với mỗi item `{date, revenue, gross_profit}` theo ngày tăng dần.
 
 Sales nhận `group_by` thuộc `day|month|product|category` (mặc định `day`) và `metric` thuộc `revenue|gross_profit` (mặc định `revenue`). Mỗi item chứa `group_key`, `label`, `revenue`, `gross_profit`. Nhóm ngày và tháng trả theo thứ tự thời gian, mã nhóm là ngày hoặc ngày đầu tháng. Tháng đầu/cuối chỉ tính giao dịch trong kỳ. `pagination=null` cho hai nhóm thời gian. Sản phẩm dùng `product_id` và tên sản phẩm. Danh mục dùng giá trị gốc hoặc `null` cho nhóm thiếu tên. Hai nhóm xếp hạng nhận `limit`, `offset` như danh sách dataset, mặc định giới hạn 20, sắp theo metric giảm dần, hòa dùng `group_key` tăng dần theo Unicode code point và `null` cuối. `pagination={total, limit, offset}`. Kỳ rỗng có `items=[]`.
+
+KPI bán hàng hiện tại và `comparison.metrics` gồm `revenue`, `gross_profit`, `orders`, `gross_margin_pct` và `average_order_value`. Kỳ so sánh và tăng trưởng dùng cùng công thức Overview. Các KPI tính trên toàn kỳ, độc lập với nhóm và trang đang trả về. Schema nguồn v1 chưa có khu vực.
 
 CSV tổng hợp UTF-8 BOM có header cố định `dataset_id,from,to,comparison_from,comparison_to,currency,has_data,comparison_has_data,metric,current_value,previous_value`. Mỗi KPI của `Metrics` và `revenue_growth_pct` có một dòng. Ô không xác định để trống. `previous_value` của tăng trưởng để trống vì chỉ dùng cặp kỳ hiện tại và kỳ trước. Filename được dựng từ UUID và ngày. File chỉ xuất cột đã định kiểu và mã KPI do server định nghĩa, giữ số âm hợp lệ. Cùng phạm vi trả số liệu tương đương trong bản xem trước và CSV. [OWASP CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection)
 

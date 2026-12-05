@@ -16,13 +16,26 @@ export type ImportResult = { dataset: Dataset; reused: boolean }
 export type Issue = { code: string; row: number; column: string | null }
 type Metrics = { revenue: string; gross_profit: string; orders: number; customers: number; gross_margin_pct: string | null }
 type Period = { from: string; to: string; has_data: boolean }
+type Scope = Period & { dataset_id: string; source_name: string; currency: 'VND' }
 export type Point = { date: string; revenue: string; gross_profit: string }
 export type OverviewData = {
-  scope: Period & { dataset_id: string; source_name: string; currency: 'VND' }
+  scope: Scope
   metrics: Metrics
   comparison: Period & { metrics: Metrics }
   revenue_growth_pct: string | null
   series: Point[]
+}
+
+export type Pagination = { total: number; limit: number; offset: number }
+export type SalesMetric = 'revenue' | 'gross_profit'
+type SalesMetrics = Omit<Metrics, 'customers'> & { average_order_value: string | null }
+export type SalesData = {
+  scope: Scope
+  metrics: SalesMetrics
+  comparison: Period & { metrics: SalesMetrics }
+  revenue_growth_pct: string | null
+  items: { group_key: string | null; label: string | null; revenue: string; gross_profit: string }[]
+  pagination: Pagination | null
 }
 
 export class ApiError extends Error {

@@ -15,8 +15,8 @@ from starlette.exceptions import HTTPException
 from app.db import engine
 from app.errors import ApiError, limit_error, unsupported_file
 from app.repositories import datasets
-from app.schemas import Dataset, DatasetPage, ImportResult, Overview
-from app.services.analytics import overview
+from app.schemas import Dataset, DatasetPage, ImportResult, Overview, SalesAnalytics, SalesGroup, SalesMetric
+from app.services.analytics import overview, sales
 from app.services.imports import MAX_FILE_BYTES, read_sales
 
 app = FastAPI(title="BizIntel AI", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
@@ -136,6 +136,18 @@ def dataset_overview(dataset_id: UUID, start: str | None = Query(None, alias="fr
     with engine.connect() as connection:
         connection.exec_driver_sql("SET TRANSACTION READ ONLY")
         return overview(connection, require_dataset(connection, dataset_id), start, to)
+
+
+@app.get(f"{PREFIX}/datasets/{{dataset_id}}/analytics/sales", response_model=SalesAnalytics)
+def dataset_sales(
+    dataset_id: UUID, start: str | None = Query(None, alias="from"), to: str | None = None,
+    group_by: SalesGroup = "day", metric: SalesMetric = "revenue",
+    limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0, le=2**63 - 1),
+):
+    with engine.connect() as connection:
+        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+        return sales(connection, require_dataset(connection, dataset_id), start, to,
+                     group_by=group_by, metric=metric, limit=limit, offset=offset)
 
 
 @app.post(f"{PREFIX}/datasets", status_code=201, response_model=ImportResult,

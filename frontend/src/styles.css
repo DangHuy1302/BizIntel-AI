@@ -105,3 +105,20 @@ td a { color: #1d4ed8; display: inline-flex; align-items: center; gap: 4px; }
   .chart { height: 240px; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+.metric-grid-fluid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); }
+.analytics-controls, .analytics-pagination { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.analytics-controls label, .analytics-control { display: grid; gap: 5px; color: #475569; font-size: 12px; font-weight: 650; }
+.analytics-controls select, .analytics-control select { font-size: 13px; min-width: 122px; }
+.trend-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.ranking { padding-bottom: 8px; }
+.ranking-head { padding: 18px 20px 14px; }
+.ranking .loading, .ranking .error-box { margin: 0 18px 12px; }
+.ranking-name { max-width: 260px; overflow-wrap: anywhere; }
+.ranking-name small { display: block; margin-top: 2px; color: #475569; }
+.analytics-pagination span { align-self: center; margin-right: auto; color: #475569; font-size: 13px; }
+.trend .loading, .trend .error-box { margin-top: 12px; }
+@media (max-width: 767px) {
+  .metric-grid-fluid { grid-template-columns: minmax(0, 1fr); }
+  .ranking-head { padding: 14px; }
+}
