@@ -81,7 +81,8 @@ UI chuyển sang dataset đã chọn sau khi có phản hồi thành công. Bộ
 flowchart TD
     Ask["Câu hỏi, ngôn ngữ, dataset và khoảng ngày"]
     Scope["Backend khóa phạm vi phân tích"]
-    Consent{"Có quyền, cấu hình và lựa chọn Gemini?"}
+    Consent{"Backend cho phép và lượt chọn Gemini?"}
+    Project["Chiếu câu hỏi thành tín hiệu nghiệp vụ"]
     Plan["Gemini đề xuất một tool"]
     LocalPlan["Query có cấu trúc hoặc bộ định tuyến cục bộ"]
     Check["Xác thực tool, tham số và scope"]
@@ -90,7 +91,7 @@ flowchart TD
     Build["Backend kiểm tra evidence và dựng câu trả lời"]
     Result["Trả số liệu, kỳ, nguồn và trạng thái"]
     Ask --> Scope --> Consent
-    Consent -->|Có| Plan
+    Consent -->|Có| Project --> Plan
     Consent -->|Cục bộ hoặc Gemini bị chặn| LocalPlan
     Plan -->|Tool hợp lệ| Check
     Plan -->|Cần làm rõ| Result

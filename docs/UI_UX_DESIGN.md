@@ -28,7 +28,7 @@ Nhãn giao diện có hai locale và giữ lựa chọn mặc định từ Setti
 | Data Sources | Khu vực chọn file CSV/XLSX hỗ trợ bàn phím, giới hạn, schema và mẫu cột. Một vùng hiển thị tóm tắt lần nhập và chẩn đoán theo dòng/cột. Danh sách dataset có tên nguồn, định dạng, ngày nhập, độ phủ và số dòng hợp lệ. |
 | Sales | So sánh doanh thu, lợi nhuận gộp, biên lợi nhuận, số đơn và giá trị đơn trung bình với kỳ trước. Chuyển xu hướng theo ngày/tháng. Chọn sản phẩm hoặc danh mục và chỉ số xếp hạng trong bảng phân trang. |
 | Customers | Thẻ tổng khách, khách mới/quay lại, tỷ lệ quay lại, doanh thu mỗi khách và tỷ lệ mua lặp. Biểu đồ ngày và tần suất mua đi cùng bảng xếp hạng doanh thu có số đơn, ngày mua đầu trong dataset và ngày mua cuối trong kỳ. |
-| AI Copilot | Hiển thị nguồn và kỳ đã khóa, ô nhập và nhóm câu hỏi mẫu dùng query có kiểu. Mặc định Local trên mỗi lượt. Gemini có hành động chọn riêng và mô tả dữ liệu gửi đến nhà cung cấp. Câu trả lời có mode, lý do fallback nếu có, kỳ, nguồn và evidence có thể mở. |
+| AI Copilot | Hiển thị nguồn và kỳ đã khóa, ô nhập và câu hỏi mẫu dùng query có kiểu. Mặc định Local trên mỗi lượt. Gemini có hành động chọn riêng và mô tả dữ liệu gửi đến nhà cung cấp. Có lựa chọn ngôn ngữ trả lời, nút sao chép, badge mode, lý do fallback, thẻ KPI và bảng bằng chứng dưới câu trả lời. |
 | Reports | Bản xem trước KPI hiện tại và kỳ trước, khoảng ngày của từng kỳ và tên nguồn, nút tải CSV theo đúng bộ lọc. Giữ định nghĩa «lợi nhuận gộp» và các tỷ lệ cùng Overview. |
 | Settings | Chọn locale, bật/tắt quyền Gemini, hiển thị cấu hình sẵn/thiếu/tắt và hướng dẫn đặt biến môi trường backend. Có hành động lưu và phản hồi kết quả. |
 

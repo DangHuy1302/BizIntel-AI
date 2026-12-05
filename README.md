@@ -2,11 +2,11 @@
 
 **AI-Powered Business Intelligence Copilot** · Dự án portfolio của **Bùi Đăng Huy** ([DangHuy1302](https://github.com/DangHuy1302)), ngành Hệ thống thông tin, Đại học Thủy lợi.
 
-BizIntel AI chuyển dữ liệu bán hàng từ CSV hoặc Excel thành dashboard. Người dùng nhập tệp, chọn bộ dữ liệu và khoảng ngày, rồi đối chiếu KPI với dữ liệu lưu trong PostgreSQL. Báo cáo và Copilot là các milestone tiếp theo.
+BizIntel AI chuyển dữ liệu bán hàng từ CSV hoặc Excel thành dashboard. Người dùng chọn bộ dữ liệu và khoảng ngày, theo dõi KPI và hỏi Copilot bằng tiếng Việt hoặc tiếng Anh. Câu trả lời có số liệu, kỳ, nguồn và bằng chứng từ PostgreSQL.
 
 ## Trạng thái phát triển
 
-**Giai đoạn 03 · Analytics.** Overview, Sales và Customers đã chạy và kiểm thử qua Docker Compose trên Windows. Cả ba màn hình dùng chung bộ lọc và đối chiếu KPI trên cùng snapshot PostgreSQL. Data Sources hỗ trợ CSV/XLSX, phát hiện lỗi theo dòng/cột, loại trùng và chọn snapshot. AI Copilot, Reports và Settings đang chờ triển khai.
+**Giai đoạn 04 · AI Copilot.** Local Copilot đã chạy qua Docker Compose trên Windows cùng Data Sources, Overview, Sales và Customers. Tích hợp tùy chọn Gemini đã qua kiểm thử mock trên Google GenAI SDK. Kiểm thử live Gemini đang chờ khóa Free Tier. Reports và Settings thuộc M5.
 
 ## Chạy trên Windows
 
@@ -27,7 +27,7 @@ docker compose up --build -d --wait
 
 - Ứng dụng tại [127.0.0.1:8080](http://127.0.0.1:8080), API docs tại [127.0.0.1:8080/api/docs](http://127.0.0.1:8080/api/docs) và health tại [127.0.0.1:8080/api/v1/health](http://127.0.0.1:8080/api/v1/health).
 - Chỉ cổng web được publish. API tự chạy Alembic trước khi khởi động. Tài khoản PostgreSQL của API có quyền đọc và chèn. Tài khoản migration quản lý schema riêng. Giữ `.env` cục bộ và giữ thông tin đăng nhập khớp với volume PostgreSQL đã khởi tạo.
-- Chạy `docker compose down` để dừng dịch vụ và giữ volume. Bản chạy hiện tại dùng dịch vụ cục bộ, không cần Gemini API key.
+- Chạy `docker compose down` để dừng dịch vụ và giữ volume. Dashboard và Local Copilot hoạt động khi thiếu Gemini API key.
 
 ### Demo nhanh
 
@@ -35,6 +35,28 @@ docker compose up --build -d --wait
 2. Chọn tệp, bấm **Nhập dữ liệu** rồi **Mở Overview**. Kết quả nhập hiển thị 7 dòng hợp lệ và 3 dòng chưa phân loại. Nhập lại cùng tệp để xem thông báo tái sử dụng dataset.
 3. Chọn từ 04/01/2025 đến hết 06/01/2025 và bấm **Áp dụng**. Kết quả là doanh thu **550 VND**, lợi nhuận gộp **210 VND**, **4** đơn, **3** khách và doanh thu tăng **120%** so với kỳ liền trước.
 4. Để xem xu hướng dài hơn, tải **CSV bán hàng 2025** trong Data Sources và nhập [bộ dữ liệu tổng hợp 14.602 dòng](fixtures/synthetic/business-demo.csv). Trên Sales, chọn nửa cuối năm 2025 và nhóm theo tháng. Trên Customers, chọn tháng 12/2025 để xem xu hướng ngày, tần suất mua và xếp hạng khách. Dùng seed `20250301` để tái tạo tệp theo [hướng dẫn fixture](fixtures/synthetic/README.md).
+5. Mở **AI Copilot** và giữ fixture nhỏ cùng kỳ 04/01/2025 đến hết 06/01/2025. Chọn câu hỏi mẫu hoặc nhập một câu trực tiếp. Mở bảng bằng chứng để đối chiếu kết quả với dashboard.
+
+| Câu hỏi mẫu | Kết quả với fixture nhỏ trong kỳ trên |
+| --- | --- |
+| Doanh thu và lợi nhuận kỳ này? | Doanh thu **550 VND**, lợi nhuận gộp **210 VND**, tăng trưởng doanh thu **120,00%**. |
+| Show the monthly revenue trend. | January 2025 có **550 VND** doanh thu trong phạm vi ba ngày được chọn. |
+| Top 2 products by gross profit | Alpha **160 VND**, Beta **60 VND**. |
+| How often did customers buy again? | **1** khách mua lặp, tỷ lệ **33.33%**. |
+
+### Chế độ Local và Gemini
+
+**Local** là mặc định của mỗi lượt. Câu hỏi mẫu chạy tool đã định kiểu. Câu tự nhập được đối sánh với mẫu nghiệp vụ Việt/Anh. Khi cần đổi kỳ, dùng bộ lọc rồi gửi lại câu hỏi. Mỗi lượt dùng phạm vi hiện tại và không sử dụng lịch sử chat để suy luận câu tiếp theo.
+
+Để kiểm thử **Gemini** trên fixture giả lập, thêm ba dòng dưới đây vào `.env` cục bộ. Điền khóa của một dự án Gemini Developer API **Free Tier** vào giá trị trống, sau đó chạy lại `docker compose up -d --wait api` và `docker compose restart web`. Ở ô chat, chọn Gemini rồi gửi câu hỏi. Ứng dụng không kiểm tra loại gói qua khóa, nên dùng dự án Free Tier để tránh phí. [Model và Free Tier](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+
+```dotenv
+GEMINI_ENABLED=true
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_API_KEY=
+```
+
+Gemini nhận tín hiệu nghiệp vụ đã lọc và số liệu tổng hợp để chọn tool và mẫu trả lời. Nội dung câu hỏi, tên nguồn và các mã định danh ở lại backend. Khi Gemini thiếu cấu hình, hết quota, timeout hoặc trả cấu trúc sai, Copilot chuyển sang Local và hiển thị lý do. Xem [sơ đồ luồng Copilot](docs/ARCHITECTURE.md#luồng-copilot) và [hợp đồng bằng chứng](docs/AI_COPILOT_DESIGN.md#bằng-chứng-và-structured-output).
 
 ## Ảnh giao diện thực tế
 
@@ -48,11 +70,15 @@ docker compose up --build -d --wait
 
 ![Customers hiển thị nhóm khách, tần suất và xếp hạng doanh thu](docs/screenshots/customers.png)
 
+![Local Copilot trả lời với phạm vi đã chọn và thẻ KPI từ dữ liệu PostgreSQL](docs/screenshots/copilot.png)
+
+![Local Copilot hiển thị bảng bằng chứng cho xếp hạng sản phẩm](docs/screenshots/copilot-evidence.png)
+
 ## Kiến trúc hiện tại
 
 React, TypeScript, Vite, Tailwind CSS và Recharts chạy trong SPA do Nginx phục vụ. Nginx chuyển tiếp `/api/` cùng origin đến FastAPI. Backend dùng Pydantic cho hợp đồng phản hồi và SQLAlchemy cho truy cập PostgreSQL. Alembic tạo schema và dữ liệu cấu hình ban đầu.
 
-Import kiểm tra định dạng và giới hạn, chuẩn hóa dòng, rồi ghi snapshot trong một transaction. Hash SHA-256 nhận diện lần nhập lại. Dịch vụ Analytics đọc theo dataset đã chọn và tính KPI, xu hướng và kỳ so sánh bằng SQL và số học decimal. [Kiến trúc](docs/ARCHITECTURE.md) · [Hợp đồng API](docs/API_DESIGN.md) · [Hợp đồng dữ liệu](docs/REQUIREMENTS.md)
+Import kiểm tra định dạng và giới hạn, chuẩn hóa dòng, rồi ghi snapshot trong một transaction. Hash SHA-256 nhận diện lần nhập lại. Analytics và Copilot dùng chung các truy vấn KPI, xu hướng và xếp hạng. Copilot khóa phạm vi, gọi tool trong transaction chỉ đọc và dựng câu trả lời từ bằng chứng. [Kiến trúc](docs/ARCHITECTURE.md) · [Hợp đồng API](docs/API_DESIGN.md) · [Hợp đồng dữ liệu](docs/REQUIREMENTS.md)
 
 ## Kiểm thử
 
@@ -77,7 +103,11 @@ Pop-Location
 
 Đã kiểm chứng trên Windows với Python 3.14, Node.js 22, Docker Desktop và Microsoft Edge. Pytest kiểm tra parser, HTTP qua Compose, phân trang, tỷ lệ và đối chiếu KPI giữa ba màn hình. Vitest kiểm tra khoảng ngày, số 0 và số liệu tiền chính xác. Playwright kiểm tra nhập file, giữ bộ lọc, bảng và biểu đồ, phân trang, trạng thái rỗng/lỗi và giao diện ở 360 px. Hai ca giao dịch PostgreSQL chạy riêng trên database tạm đã áp migration.
 
+Kiểm thử giai đoạn 04 bổ sung đối chiếu evidence với dashboard, câu hỏi Việt/Anh, yêu cầu sai và đổi bộ lọc. Mock Gemini dùng HTTP transport giả lập qua SDK thật, kiểm tra Function Calling, Structured Output, dữ liệu outbound và fallback. Chạy bộ hồi quy với Gemini tắt. Để tạo lại hai ảnh Copilot, đặt `BIZINTEL_COPILOT_SCREENSHOTS=../docs/screenshots` trong môi trường của lệnh Playwright tại thư mục frontend.
+
 Đo p95 cục bộ với 30 request tuần tự cho mỗi endpoint sau warmup, trên snapshot tổng hợp 14.602 dòng và kỳ nửa cuối 2025. Overview đạt **68,2 ms**, Sales theo sản phẩm **61,0 ms**, Customers **89,5 ms**. Bộ đo hiệu năng ở ngưỡng 50.000 dòng thuộc đợt chốt MVP.
+
+Trong M4, câu hỏi doanh thu chạy ở chế độ Local đạt **57,9 ms p95** qua 30 request tuần tự sau warmup trên cùng snapshot, với kỳ tháng 12/2025.
 
 ## Roadmap
 
@@ -86,7 +116,8 @@ Pop-Location
 | M0 · Thiết kế | Hoàn thành tài liệu và hợp đồng. |
 | M1–M2 · Nền tảng và nhập liệu | Đã chạy và kiểm thử trên Windows. |
 | M3 · Analytics | Overview, Sales và Customers đã chạy và kiểm thử. Phân tích theo khu vực cần trường khu vực trong schema nguồn. |
-| M4–M6 · Copilot, báo cáo, cấu hình và chốt MVP | Chờ triển khai theo [lộ trình](docs/ROADMAP.md). |
+| M4 · AI Copilot | Local đã chạy trên Compose. Gemini đã qua mock, chưa chạy live. |
+| M5–M6 · Báo cáo, cấu hình và chốt MVP | Tiếp tục theo [lộ trình](docs/ROADMAP.md). |
 
 ## MVP dự kiến
 

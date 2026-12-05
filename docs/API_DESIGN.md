@@ -45,7 +45,7 @@ CSV tổng hợp UTF-8 BOM có header cố định `dataset_id,from,to,compariso
 
 ### Copilot và Settings
 
-- `CopilotRequest` nhận đúng một trong hai trường `question` (1–500 ký tự sau trim) và `query` (tool có schema trong [thiết kế Copilot](AI_COPILOT_DESIGN.md#công-cụ-đọc)). Có thêm `locale` tùy chọn (`vi|en`, mặc định theo Settings), `mode` (`local|gemini`, mặc định `local`), và cặp `from`, `to`. `query` chỉ dùng với `mode=local`.
+- `CopilotRequest` nhận đúng một trong hai trường `question` (1–500 ký tự sau trim) và `query` (tool có schema trong [thiết kế Copilot](AI_COPILOT_DESIGN.md#công-cụ-đọc)). Có thêm `locale` tùy chọn (`vi|en`, mặc định nhận diện theo câu hỏi rồi dùng locale mặc định của hệ thống), `mode` (`local|gemini`, mặc định `local`), và cặp `from`, `to`. `query` chỉ dùng với `mode=local`. Trường lạ, tham số tool sai kiểu và body JSON vượt giới hạn 8 KiB bị từ chối.
 - `CopilotResult = {status, mode, locale, scope, answer, evidence, fallback_reason}`. `status` thuộc `answered|no_data|clarification`. `mode` là đường thực thi đã cho kết quả cuối. `answer` là plain text. `evidence` là danh sách typed, rỗng khi cần làm rõ hoặc kỳ rỗng. `fallback_reason` là enum nullable theo [Copilot](AI_COPILOT_DESIGN.md#xử-lý-lỗi-và-ngân-sách).
 - `Settings = {default_locale, gemini_enabled, gemini_status}`. `gemini_status` là `disabled` khi quyền tắt, `unconfigured` khi quyền bật nhưng backend thiếu key hoặc model, `configured` khi có cả hai. Trạng thái suy ra cục bộ. PATCH nhận một hoặc cả hai trường `default_locale` và `gemini_enabled`. Backend đọc `GEMINI_API_KEY`, `GEMINI_MODEL` từ môi trường.
 
@@ -70,9 +70,9 @@ CSV tổng hợp UTF-8 BOM có header cố định `dataset_id,from,to,compariso
 | HTTP | Mã ứng dụng và trường hợp |
 | --- | --- |
 | 400 | `INVALID_REQUEST` cho JSON hoặc multipart lỗi cú pháp. |
-| 403 | `FORBIDDEN_ORIGIN` cho ghi từ origin không được phép. |
+| 403 | `FORBIDDEN_ORIGIN` cho POST import hoặc Copilot từ origin không được phép. |
 | 404 | `DATASET_NOT_FOUND` cho UUID hợp lệ nhưng vắng mặt. |
-| 413 | `IMPORT_LIMIT_EXCEEDED` khi vượt ngưỡng input, số hàng hoặc giải nén. |
+| 413 | `IMPORT_LIMIT_EXCEEDED` khi vượt ngưỡng input, số hàng hoặc giải nén. `REQUEST_LIMIT_EXCEEDED` khi body Copilot vượt giới hạn. |
 | 415 | `UNSUPPORTED_FILE_TYPE` cho định dạng upload không thuộc hợp đồng. |
 | 422 | `VALIDATION_ERROR` cho tham số hoặc schema sai, `IMPORT_VALIDATION_FAILED` cho nội dung file sai. |
 | 500 | `INTERNAL_ERROR` cho lỗi không dự kiến, trả mô tả an toàn kèm request ID. |

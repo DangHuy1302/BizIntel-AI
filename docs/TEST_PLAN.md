@@ -60,6 +60,8 @@ Giá trị đơn trung bình là 138 VND, doanh thu trung bình mỗi khách là
 | T08 | NFR-04 | Từ 360 px đến desktop, thao tác filter và form qua bàn phím, trạng thái focus, trạng thái tải/rỗng/lỗi, đọc số liệu thay thế cho chart. Đổi filter khi request đang chạy để kiểm tra tránh hiển thị phản hồi cũ. |
 | T09 | NFR-01, NFR-02, NFR-05 | Checkout sạch trên Windows, Compose, migration, health, smoke demo local và đo ngân sách. Kiểm tra README và ghi lại version thực tế, thời gian và kết quả. |
 
+Ở M4, `test_copilot.py` đối chiếu bốn tool với Analytics và kiểm tra kỳ rỗng, yêu cầu sai, prompt injection và khóa phạm vi. `test_gemini.py` mô phỏng HTTP qua Google GenAI SDK để kiểm tra hai pha, dữ liệu outbound, phản hồi sai, timeout và quota. `copilot.spec.ts` kiểm chứng chat Local trên Compose, sao chép, thông báo fallback, đổi dataset/kỳ và giao diện 360 px. Dùng fixture giả lập và chạy Gemini tắt trong bộ hồi quy.
+
 ## Cổng nghiệm thu và ngân sách tham chiếu
 
 - Máy tham chiếu Windows có ít nhất 4 luồng CPU, RAM 8 GiB và Docker được cấp tối thiểu 2 vCPU cùng 3 GiB RAM. Với fixture tổng hợp 50.000 dòng, mỗi lần trong 3 lượt import CSV/XLSX đo riêng sau khi service sẵn sàng hoàn thành trong 30 giây và bộ nhớ đỉnh container API tối đa 768 MiB. Tạo file có bytes khác giữa các lượt đo để đi qua nhánh parse.

@@ -24,6 +24,6 @@ Luồng demo mục tiêu bắt đầu với một file bán hàng giả lập. N
 - Các loại giao dịch như hoàn tiền, thuế, tỷ giá và chi phí hoạt động cần mô hình riêng khi mở rộng. Kết luận về khách mới áp dụng trong lịch sử có mặt trong từng dataset.
 - Một lần nhập tối đa 10 MiB và 50.000 dòng dữ liệu. Thiết bị tham chiếu và ngưỡng hiệu năng MVP được nêu trong [kế hoạch kiểm thử](docs/TEST_PLAN.md).
 - Người dùng chuẩn bị file theo mẫu chuẩn. Mỗi dataset giữ metadata nguồn và các bản ghi chuẩn hóa. File gốc chỉ dùng trong lúc xử lý.
-- Bản demo hỗ trợ tiếng Việt và tiếng Anh. Chế độ Gemini cần cấu hình khóa và model hợp lệ, người dùng bật quyền trong Settings và chủ động chọn Gemini trên từng lượt.
+- Bản demo Copilot hỗ trợ câu hỏi và câu trả lời tiếng Việt và tiếng Anh. M4 bật quyền Gemini qua cấu hình backend, cần khóa và model hợp lệ, và người dùng chủ động chọn Gemini trên từng lượt. Giao diện Settings thuộc M5.
 
 Các điều kiện nghiệm thu chi tiết nằm trong [Requirements](docs/REQUIREMENTS.md). Các điều chỉnh phạm vi cần phản ánh tại [Project Scope](docs/PROJECT_SCOPE.md).
