@@ -19,9 +19,12 @@ from app.copilot.service import run_local
 from app.db import engine, settings
 from app.errors import ApiError, limit_error, unsupported_file
 from app.repositories import datasets
-from app.schemas import CustomerAnalytics, Dataset, DatasetPage, ImportResult, Overview, SalesAnalytics, SalesGroup, SalesMetric
-from app.services.analytics import customers, get_period, order_scope, overview, result_scope, sales
+from app.schemas import (
+    CustomerAnalytics, Dataset, DatasetPage, ImportResult, Overview, ReportSummary, SalesAnalytics, SalesGroup, SalesMetric,
+)
+from app.services.analytics import customers, get_period, order_scope, overview, report_summary, result_scope, sales
 from app.services.imports import MAX_FILE_BYTES, read_sales
+from app.services.reports import summary_csv, summary_filename
 
 app = FastAPI(title="BizIntel AI", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
               redoc_url=None)
@@ -169,6 +172,22 @@ def dataset_customers(
     with engine.connect() as connection:
         connection.exec_driver_sql("SET TRANSACTION READ ONLY")
         return customers(connection, require_dataset(connection, dataset_id), start, to, limit=limit, offset=offset)
+
+
+@app.get(f"{PREFIX}/datasets/{{dataset_id}}/reports/summary", response_model=ReportSummary)
+def dataset_report(dataset_id: UUID, start: str | None = Query(None, alias="from"), to: str | None = None):
+    with engine.connect() as connection:
+        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+        return report_summary(connection, require_dataset(connection, dataset_id), start, to)
+
+
+@app.get(f"{PREFIX}/datasets/{{dataset_id}}/reports/summary.csv", response_class=Response,
+         responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}})
+def dataset_report_csv(dataset_id: UUID, start: str | None = Query(None, alias="from"), to: str | None = None):
+    report = ReportSummary.model_validate(dataset_report(dataset_id, start, to))
+    return Response(summary_csv(report), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{summary_filename(report)}"',
+                             "X-Content-Type-Options": "nosniff"})
 
 
 def load_copilot_scope(dataset_id, data):

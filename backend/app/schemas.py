@@ -68,11 +68,14 @@ class DailyPoint(BaseModel):
     gross_profit: str
 
 
-class Overview(BaseModel):
+class ReportSummary(BaseModel):
     scope: Scope
     metrics: Metrics
     comparison: Comparison
     revenue_growth_pct: str | None
+
+
+class Overview(ReportSummary):
     series: list[DailyPoint]
 
 

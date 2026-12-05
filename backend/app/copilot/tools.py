@@ -37,7 +37,7 @@ def metrics_for(names, values, period, offset=0):
 
 
 def overview_evidence(connection, dataset, start, end, query):
-    data = analytics.overview(connection, dataset, start.isoformat(), end.isoformat())
+    data = analytics.report_summary(connection, dataset, start.isoformat(), end.isoformat())
     current = metrics_for(
         (*OVERVIEW_METRICS, "revenue_growth_pct"),
         {**data["metrics"], "revenue_growth_pct": data["revenue_growth_pct"]}, "current",

@@ -116,24 +116,34 @@ def period_totals(connection, dataset_id, start, end):
     return daily, {**sales_metrics(daily, counts["orders"]), **customer_metrics(counts)}
 
 
-def overview(connection, dataset, start, end):
+def summarize_periods(connection, dataset, start, end):
     start, end = get_period(dataset, start, end)
     previous_start = start - (end - start)
     daily, metrics = period_totals(connection, dataset["id"], start, end)
     previous_daily, previous = period_totals(connection, dataset["id"], previous_start, start)
-    series = []
-    if daily:
-        for offset in range((end - start).days):
-            day = start + offset * DAY
-            revenue, profit = daily.get(day, (0, 0))
-            series.append({"date": day, "revenue": str(revenue), "gross_profit": str(profit)})
     return {
         "scope": result_scope(dataset, start, end, bool(daily)),
         "metrics": metrics,
         "comparison": {"from": previous_start, "to": start, "has_data": bool(previous_daily), "metrics": previous},
         "revenue_growth_pct": revenue_growth(metrics, previous, bool(daily)),
-        "series": series,
-    }
+    }, daily
+
+
+def report_summary(connection, dataset, start, end):
+    summary, _ = summarize_periods(connection, dataset, start, end)
+    return summary
+
+
+def overview(connection, dataset, start, end):
+    summary, daily = summarize_periods(connection, dataset, start, end)
+    scope = summary["scope"]
+    series = []
+    if daily:
+        for offset in range((scope["to"] - scope["from"]).days):
+            day = scope["from"] + offset * DAY
+            revenue, profit = daily.get(day, (0, 0))
+            series.append({"date": day, "revenue": str(revenue), "gross_profit": str(profit)})
+    return {**summary, "series": series}
 
 
 def sales_totals(connection, dataset_id, start, end):
