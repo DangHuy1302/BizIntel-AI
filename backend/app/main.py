@@ -16,8 +16,9 @@ from starlette.exceptions import HTTPException
 from app.copilot.contracts import CopilotRequest, CopilotResult
 from app.copilot.gemini_service import run_gemini
 from app.copilot.service import run_local
-from app.db import engine, settings
+from app.db import engine
 from app.errors import ApiError, limit_error, unsupported_file
+from app.integrations.gemini import GeminiConfig
 from app.repositories import datasets
 from app.schemas import (
     CustomerAnalytics, Dataset, DatasetPage, ImportResult, Overview, ReportSummary, SalesAnalytics, SalesGroup, SalesMetric,
@@ -25,6 +26,7 @@ from app.schemas import (
 from app.services.analytics import customers, get_period, order_scope, overview, report_summary, result_scope, sales
 from app.services.imports import MAX_FILE_BYTES, read_sales
 from app.services.reports import summary_csv, summary_filename
+from app.services.settings import SettingsPatch, SettingsView, preferences, status_view, update_preferences
 
 app = FastAPI(title="BizIntel AI", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
               redoc_url=None)
@@ -49,16 +51,17 @@ async def request_context(request: Request, call_next):
     origin = request.headers.get("origin")
     is_upload = request.method == "POST" and request.url.path == f"{PREFIX}/datasets"
     is_copilot = request.method == "POST" and request.url.path.endswith("/copilot")
+    is_settings_update = request.method == "PATCH" and request.url.path == f"{PREFIX}/settings"
     try:
-        if host not in LOCAL_HOSTS or ((is_upload or is_copilot) and origin is not None
+        if host not in LOCAL_HOSTS or ((is_upload or is_copilot or is_settings_update) and origin is not None
                                        and origin != f"http://{request.headers.get('host')}"):
             raise ApiError(403, "FORBIDDEN_ORIGIN", "Use the local application origin.")
-        if is_copilot:
+        if is_copilot or is_settings_update:
             length = request.headers.get("content-length", "")
             if not length.isascii() or not length.isdecimal() or len(length) > 10:
                 raise ApiError(400, "INVALID_REQUEST", "Send JSON with a valid content length.")
             if int(length) > 8192:
-                raise ApiError(413, "REQUEST_LIMIT_EXCEEDED", "The Copilot payload exceeds 8 KiB.")
+                raise ApiError(413, "REQUEST_LIMIT_EXCEEDED", "The JSON payload exceeds 8 KiB.")
         if is_upload:
             # Bound multipart framing as well as the uploaded file itself.
             length = request.headers.get("content-length")
@@ -117,7 +120,7 @@ async def database_error(request, exc):
 def health():
     with engine.connect() as connection:
         version = connection.scalar(text("SELECT version_num FROM alembic_version"))
-        if version != "0001_initial":
+        if version != "0002_app_settings_update":
             raise ApiError(503, "SERVICE_UNAVAILABLE", "The database migration is required.")
         connection.execute(text("SELECT id FROM datasets LIMIT 0"))
         connection.execute(text("SELECT 1 FROM sales_orders JOIN sales_lines USING (dataset_id, order_id) LIMIT 0"))
@@ -190,21 +193,34 @@ def dataset_report_csv(dataset_id: UUID, start: str | None = Query(None, alias="
                              "X-Content-Type-Options": "nosniff"})
 
 
+@app.get(f"{PREFIX}/settings", response_model=SettingsView)
+def get_settings():
+    with engine.connect() as connection:
+        return status_view(preferences(connection))
+
+
+@app.patch(f"{PREFIX}/settings", response_model=SettingsView)
+def patch_settings(patch: SettingsPatch):
+    with engine.begin() as connection:
+        return status_view(update_preferences(connection, patch))
+
+
 def load_copilot_scope(dataset_id, data):
     with engine.connect() as connection:
         connection.exec_driver_sql("SET TRANSACTION READ ONLY")
         dataset = require_dataset(connection, dataset_id)
         start, end = get_period(dataset, data.start, data.end)
         has_data = connection.scalar(select(select(1).where(order_scope(dataset_id, start, end)).exists()))
-        locale = connection.scalar(select(settings.c.default_locale).where(settings.c.id == 1))
-        return dataset, result_scope(dataset, start, end, has_data), locale or "vi"
+        return dataset, result_scope(dataset, start, end, has_data), preferences(connection)
 
 
 @app.post(f"{PREFIX}/datasets/{{dataset_id}}/copilot", response_model=CopilotResult)
 async def dataset_copilot(dataset_id: UUID, data: CopilotRequest, request: Request):
-    dataset, scope, locale = await run_in_threadpool(load_copilot_scope, dataset_id, data)
+    dataset, scope, prefs = await run_in_threadpool(load_copilot_scope, dataset_id, data)
+    locale = prefs["default_locale"]
     if data.mode == "gemini":
-        result = await run_gemini(engine, data, dataset, scope, locale)
+        config = GeminiConfig.from_environment(enabled=prefs["gemini_enabled"])
+        result = await run_gemini(engine, data, dataset, scope, locale, config=config)
         request.state.fallback_reason = result["fallback_reason"] or "-"
         return result
     return await run_in_threadpool(run_local, engine, data, dataset, scope, locale)

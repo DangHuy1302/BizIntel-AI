@@ -29,9 +29,8 @@ class GeminiConfig:
     api_key: str = field(repr=False)
 
     @classmethod
-    def from_environment(cls):
-        return cls(os.getenv("GEMINI_ENABLED", "").strip().lower() == "true",
-                   os.getenv("GEMINI_MODEL", "").strip(), os.getenv("GEMINI_API_KEY", "").strip())
+    def from_environment(cls, *, enabled=False):
+        return cls(enabled, os.getenv("GEMINI_MODEL", "").strip(), os.getenv("GEMINI_API_KEY", "").strip())
 
 
 class GeminiFailure(Exception):
