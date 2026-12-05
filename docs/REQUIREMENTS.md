@@ -50,6 +50,8 @@ Lỗi toàn file áp dụng rollback hoàn toàn. Phản hồi dữ liệu sai t
 | `revenue_growth_pct` | `100 × (doanh thu kỳ hiện tại − doanh thu kỳ trước) / doanh thu kỳ trước` khi kỳ hiện tại có dữ liệu và doanh thu kỳ trước lớn hơn 0. Các trường hợp còn lại trả `null`. |
 | `new_customers`, `returning_customers` | Trong số khách có đơn trong kỳ, nhóm mới có đơn đầu tiên trong lịch sử dataset nằm trong kỳ. Nhóm quay lại có đơn đầu tiên trước kỳ. Hai nhóm cộng lại bằng `customers`. |
 | `repeat_customers`, `repeat_rate_pct` | Khách mua lặp có từ hai đơn phân biệt trong kỳ. Tỷ lệ là `100 × repeat_customers / customers`, trả `null` khi số khách bằng 0. |
+| `returning_rate_pct` | `100 × returning_customers / customers`, trả `null` khi số khách bằng 0. |
+| `average_customer_revenue` | `revenue / customers`, làm tròn half-up tới 1 VND, trả `null` khi số khách bằng 0. |
 
 ## Yêu cầu phi chức năng
 

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { BarChart3, ChartNoAxesCombined, Database, FileText, LayoutDashboard, Menu, Settings, Sparkles, Users } from 'lucide-react'
 import { useState } from 'react'
 import { DataSources } from './DataSources'
+import { Customers } from './Customers'
 import { Overview } from './Overview'
 import { Sales } from './Sales'
 import { useResource } from './resource'
@@ -43,8 +44,9 @@ function App() {
         <div className="page-heading"><h1>{page.title}</h1><p>{page.description}</p></div>
         {page.path === '/' ? <Overview search={search} /> : page.path === '/sources' ? <DataSources /> :
           page.path === '/sales' ? <Sales search={search} /> :
+          page.path === '/customers' ? <Customers search={search} /> :
           <section className="panel empty-state"><span className="tile-icon blue"><page.icon size={22} /></span>
-            <h2>Chưa triển khai trong giai đoạn 02</h2><a className="button secondary" href="/">Quay về Overview</a>
+            <h2>Chưa triển khai trong giai đoạn 03</h2><a className="button secondary" href="/">Quay về Overview</a>
           </section>}
       </div>
     </main>

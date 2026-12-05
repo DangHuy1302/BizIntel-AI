@@ -65,27 +65,51 @@ def revenue_growth(current, previous, has_data):
     return percentage(int(current["revenue"]) - previous_revenue, previous_revenue) if has_data else None
 
 
-def period_totals(connection, dataset_id, start, end):
-    scoped = orders.c.dataset_id == dataset_id
-    within = and_(orders.c.order_date >= start, orders.c.order_date < end)
-    daily = daily_amounts(connection, scope=and_(scoped, within))
-    by_customer = (
-        select(orders.c.customer_id, func.min(orders.c.order_date).label("first_order"),
-               func.count().filter(within).label("order_count"))
-        .where(scoped, orders.c.order_date < end)
-        .group_by(orders.c.customer_id).having(func.count().filter(within) > 0)
+def customer_activity(dataset_id, scope):
+    period_orders = (
+        select(orders.c.customer_id, func.count().label("order_count"),
+               func.max(orders.c.order_date).label("last_order_date"))
+        .where(scope).group_by(orders.c.customer_id)
         .subquery()
     )
-    customers, count_orders, new, repeat = connection.execute(select(
-        func.count(), func.coalesce(func.sum(by_customer.c.order_count), 0),
-        func.count().filter(by_customer.c.first_order >= start),
-        func.count().filter(by_customer.c.order_count >= 2),
-    )).one()
-    return daily, {
-        **sales_metrics(daily, count_orders), "customers": customers,
-        "new_customers": new, "returning_customers": customers - new,
+    history = orders.alias("history")
+    first_order = (
+        select(history.c.order_date)
+        .where(history.c.dataset_id == dataset_id, history.c.customer_id == period_orders.c.customer_id)
+        .order_by(history.c.order_date).limit(1).scalar_subquery()
+    )
+    return select(period_orders, first_order.label("first_order_date")).cte("customer_activity")
+
+
+def customer_counts(connection, activity, start):
+    frequency = activity.c.order_count
+    return connection.execute(select(
+        func.count().label("customers"),
+        func.coalesce(func.sum(frequency), 0).label("orders"),
+        func.count().filter(activity.c.first_order_date >= start).label("new_customers"),
+        func.count().filter(frequency >= 2).label("repeat_customers"),
+        func.count().filter(frequency == 1).label("once"),
+        func.count().filter(frequency == 2).label("twice"),
+        func.count().filter(frequency == 3).label("three"),
+        func.count().filter(frequency >= 4).label("four_plus"),
+    )).mappings().one()
+
+
+def customer_metrics(counts):
+    customers = counts["customers"]
+    new = counts["new_customers"]
+    repeat = counts["repeat_customers"]
+    return {
+        "customers": customers, "new_customers": new, "returning_customers": customers - new,
         "repeat_customers": repeat, "repeat_rate_pct": percentage(repeat, customers),
     }
+
+
+def period_totals(connection, dataset_id, start, end):
+    scope = order_scope(dataset_id, start, end)
+    daily = daily_amounts(connection, scope)
+    counts = customer_counts(connection, customer_activity(dataset_id, scope), start)
+    return daily, {**sales_metrics(daily, counts["orders"]), **customer_metrics(counts)}
 
 
 def overview(connection, dataset, start, end):
@@ -177,4 +201,64 @@ def sales(connection, dataset, start, end, *, group_by, metric, limit, offset):
         "comparison": {"from": previous_start, "to": start, "has_data": bool(previous_daily), "metrics": previous},
         "revenue_growth_pct": revenue_growth(metrics, previous, bool(daily)),
         "group_by": group_by, "metric": metric, "items": items, "pagination": pagination,
+    }
+
+
+def customer_trend(connection, scope, activity, start, end):
+    daily_buyer = func.count(orders.c.customer_id.distinct())
+    query = (
+        select(orders.c.order_date, daily_buyer.filter(activity.c.first_order_date >= start),
+               daily_buyer.filter(activity.c.first_order_date < start))
+        .select_from(orders.join(activity, orders.c.customer_id == activity.c.customer_id))
+        .where(scope).group_by(orders.c.order_date)
+    )
+    buckets = {day: (new, returning) for day, new, returning in connection.execute(query)}
+    series = []
+    for offset in range((end - start).days):
+        day = start + offset * DAY
+        new, returning = buckets.get(day, (0, 0))
+        series.append({"date": day, "new_customers": new, "returning_customers": returning})
+    return series
+
+
+def ranked_customers(connection, scope, activity, start, limit, offset):
+    revenue = func.sum(LINE_REVENUE).label("revenue")
+    ranking = (
+        select(orders.c.customer_id, revenue)
+        .select_from(orders.join(lines)).where(scope).group_by(orders.c.customer_id)
+        .order_by(revenue.desc(), orders.c.customer_id.collate("C"))
+        .limit(limit).offset(offset).subquery()
+    )
+    query = (
+        select(ranking, activity.c.order_count, activity.c.first_order_date, activity.c.last_order_date)
+        .select_from(ranking.join(activity, ranking.c.customer_id == activity.c.customer_id))
+        .order_by(ranking.c.revenue.desc(), ranking.c.customer_id.collate("C"))
+    )
+    return [
+        {"customer_id": row["customer_id"], "revenue": str(int(row["revenue"])), "orders": row["order_count"],
+         "first_order_date": row["first_order_date"], "last_order_date": row["last_order_date"],
+         "segment": "new" if row["first_order_date"] >= start else "returning"}
+        for row in connection.execute(query).mappings()
+    ]
+
+
+def customers(connection, dataset, start, end, *, limit, offset):
+    start, end = get_period(dataset, start, end)
+    dataset_id = dataset["id"]
+    scope = order_scope(dataset_id, start, end)
+    activity = customer_activity(dataset_id, scope)
+    counts = customer_counts(connection, activity, start)
+    metrics = customer_metrics(counts)
+    total = metrics["customers"]
+    revenue = sum(value[0] for value in daily_amounts(connection, scope).values()) if total else 0
+    return {
+        "scope": result_scope(dataset, start, end, bool(total)),
+        **metrics,
+        "returning_rate_pct": percentage(metrics["returning_customers"], total),
+        "average_customer_revenue": ratio(revenue, total),
+        "series": customer_trend(connection, scope, activity, start, end) if total else [],
+        "frequency": [{"bucket": bucket, "customers": counts[key]} for bucket, key in
+                      (("1", "once"), ("2", "twice"), ("3", "three"), ("4+", "four_plus"))],
+        "items": ranked_customers(connection, scope, activity, start, limit, offset) if offset < total else [],
+        "pagination": {"total": total, "limit": limit, "offset": offset},
     }

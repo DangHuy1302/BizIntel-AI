@@ -12,7 +12,7 @@ API dự kiến dùng prefix `/api/v1`. FastAPI sinh OpenAPI từ schema Pydanti
 | `GET /datasets/{dataset_id}` | Lấy metadata của một dataset. | Đối tượng `Dataset`. |
 | `GET /datasets/{dataset_id}/analytics/overview` | Tổng quan, xu hướng ngày và KPI kỳ trước. | `ReportSummary` kèm `series`. |
 | `GET /datasets/{dataset_id}/analytics/sales` | KPI, so sánh kỳ, xu hướng và xếp hạng bán hàng. | `{scope, metrics, comparison, revenue_growth_pct, group_by, metric, items, pagination}`. |
-| `GET /datasets/{dataset_id}/analytics/customers` | Số khách, phân nhóm và mua lặp. | `{scope, customers, new_customers, returning_customers, repeat_customers, repeat_rate_pct}`. |
+| `GET /datasets/{dataset_id}/analytics/customers` | KPI khách hàng, tần suất, xu hướng ngày và bảng xếp hạng. | `{scope, customers, new_customers, returning_customers, repeat_customers, repeat_rate_pct, returning_rate_pct, average_customer_revenue, series, frequency, items, pagination}`. |
 | `POST /datasets/{dataset_id}/copilot` | Phân tích một câu hỏi hoặc query có kiểu. | `CopilotResult`, bao gồm kết quả cục bộ khi cần fallback. |
 | `GET /datasets/{dataset_id}/reports/summary` | Bản xem trước tổng hợp. | `ReportSummary`. |
 | `GET /datasets/{dataset_id}/reports/summary.csv` | CSV của cùng mẫu báo cáo. | `text/csv; charset=utf-8`, `Content-Disposition: attachment`. |
@@ -36,6 +36,12 @@ Sales nhận `group_by` thuộc `day|month|product|category` (mặc định `day
 KPI bán hàng hiện tại và `comparison.metrics` gồm `revenue`, `gross_profit`, `orders`, `gross_margin_pct` và `average_order_value`. Kỳ so sánh và tăng trưởng dùng cùng công thức Overview. Các KPI tính trên toàn kỳ, độc lập với nhóm và trang đang trả về. Schema nguồn v1 chưa có khu vực.
 
 CSV tổng hợp UTF-8 BOM có header cố định `dataset_id,from,to,comparison_from,comparison_to,currency,has_data,comparison_has_data,metric,current_value,previous_value`. Mỗi KPI của `Metrics` và `revenue_growth_pct` có một dòng. Ô không xác định để trống. `previous_value` của tăng trưởng để trống vì chỉ dùng cặp kỳ hiện tại và kỳ trước. Filename được dựng từ UUID và ngày. File chỉ xuất cột đã định kiểu và mã KPI do server định nghĩa, giữ số âm hợp lệ. Cùng phạm vi trả số liệu tương đương trong bản xem trước và CSV. [OWASP CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection)
+
+### Customers
+
+`returning_rate_pct` và `average_customer_revenue` dùng mẫu số là số khách có đơn trong kỳ. `series` đếm khách phân biệt mỗi ngày trong hai nhóm cố định theo kỳ, với từng điểm `{date, new_customers, returning_customers}`. Cùng một khách có thể xuất hiện trong nhiều điểm ngày. Kỳ có dữ liệu bổ sung ngày không có giao dịch với số đếm 0. Kỳ rỗng có `series=[]`.
+
+`frequency` luôn có bốn nhóm `1|2|3|4+` với mỗi item `{bucket, customers}`, tính theo số đơn phân biệt trong kỳ. `items` nhận `limit` và `offset` như danh sách dataset, sắp theo doanh thu giảm dần rồi mã khách tăng dần. Mỗi item có `customer_id`, `revenue`, `orders`, `first_order_date` trong lịch sử dataset, `last_order_date` trong kỳ và `segment` thuộc `new|returning`. Các KPI, chuỗi và tần suất luôn tính trên toàn kỳ. Chỉ bảng xếp hạng áp dụng phân trang.
 
 ### Copilot và Settings
 

@@ -38,6 +38,22 @@ export type SalesData = {
   pagination: Pagination | null
 }
 
+export type CustomerData = {
+  scope: Scope
+  customers: number
+  new_customers: number
+  returning_customers: number
+  repeat_customers: number
+  repeat_rate_pct: string | null
+  returning_rate_pct: string | null
+  average_customer_revenue: string | null
+  series: { date: string; new_customers: number; returning_customers: number }[]
+  frequency: { bucket: '1' | '2' | '3' | '4+'; customers: number }[]
+  items: { customer_id: string; revenue: string; orders: number; first_order_date: string;
+    last_order_date: string; segment: 'new' | 'returning' }[]
+  pagination: Pagination
+}
+
 export class ApiError extends Error {
   constructor(message: string, public requestId?: string, public issues: Issue[] = [], public truncated = false) {
     super(message)

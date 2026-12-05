@@ -118,6 +118,16 @@ td a { color: #1d4ed8; display: inline-flex; align-items: center; gap: 4px; }
 .ranking-name small { display: block; margin-top: 2px; color: #475569; }
 .analytics-pagination span { align-self: center; margin-right: auto; color: #475569; font-size: 13px; }
 .trend .loading, .trend .error-box { margin-top: 12px; }
+.customer-charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; }
+.frequency-list { display: grid; gap: 16px; margin-top: 24px; }
+.frequency-list li div { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #334155; }
+.frequency-list meter { display: block; width: 100%; height: 14px; margin-top: 3px; }
+.frequency-list meter::-webkit-meter-bar { background: #eff6ff; border: none; }
+.frequency-list meter::-webkit-meter-optimum-value { background: #1d4ed8; }
+.frequency-list meter::-moz-meter-bar { background: #1d4ed8; }
+@media (max-width: 950px) {
+  .customer-charts { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 767px) {
   .metric-grid-fluid { grid-template-columns: minmax(0, 1fr); }
   .ranking-head { padding: 14px; }

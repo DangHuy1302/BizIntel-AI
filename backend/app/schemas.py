@@ -110,3 +110,38 @@ class SalesAnalytics(BaseModel):
     revenue_growth_pct: str | None
     items: list[SalesItem]
     pagination: Pagination | None
+
+
+class CustomerPoint(BaseModel):
+    date: date
+    new_customers: int
+    returning_customers: int
+
+
+class FrequencyItem(BaseModel):
+    bucket: Literal["1", "2", "3", "4+"]
+    customers: int
+
+
+class CustomerItem(BaseModel):
+    customer_id: str
+    revenue: str
+    orders: int
+    first_order_date: date
+    last_order_date: date
+    segment: Literal["new", "returning"]
+
+
+class CustomerAnalytics(BaseModel):
+    scope: Scope
+    customers: int
+    new_customers: int
+    returning_customers: int
+    repeat_customers: int
+    repeat_rate_pct: str | None
+    returning_rate_pct: str | None
+    average_customer_revenue: str | None
+    series: list[CustomerPoint]
+    frequency: list[FrequencyItem]
+    items: list[CustomerItem]
+    pagination: Pagination
