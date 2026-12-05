@@ -1,0 +1,8 @@
+order_id,line_id,order_date,customer_id,product_id,product_name,category,quantity,unit_price,unit_cost
+O1,L1,2025-01-01,C1,P1,Alpha,A,2,100,60
+O2,L1,2025-01-03,C2,P2,Beta,,1,50,30
+O3,L1,2025-01-04,C1,P1,Alpha,A,1,100,60
+O3,L2,2025-01-04,C1,P2,Beta,,2,50,30
+O4,L1,2025-01-05,C3,P2,Beta,,1,50,30
+O5,L1,2025-01-06,C3,P1,Alpha,A,3,100,60
+O6,L1,2025-01-06,C4,P3,Gamma,A,1,0,10

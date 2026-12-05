@@ -1,0 +1,177 @@
+import logging
+from hashlib import sha256
+from pathlib import PurePosixPath
+from threading import Lock
+from time import perf_counter
+from uuid import UUID, uuid4
+
+from fastapi import FastAPI, File, Query, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
+
+from app.db import engine
+from app.errors import ApiError, limit_error, unsupported_file
+from app.repositories import datasets
+from app.schemas import Dataset, DatasetPage, ImportResult, Overview
+from app.services.analytics import overview
+from app.services.imports import MAX_FILE_BYTES, read_sales
+
+app = FastAPI(title="BizIntel AI", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
+              redoc_url=None)
+PREFIX = "/api/v1"
+LOCAL_HOSTS = {"localhost", "127.0.0.1"}
+UPLOAD_SLOT = Lock()
+log = logging.getLogger("uvicorn.error")
+
+
+def error_response(request, status, code, message, details=None):
+    request.state.error_code = code
+    return JSONResponse(status_code=status, content={"error": {
+        "code": code, "message": message, "details": details or {}, "request_id": request.state.request_id,
+    }})
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    request.state.request_id = str(uuid4())
+    started = perf_counter()
+    host = request.url.hostname
+    origin = request.headers.get("origin")
+    is_upload = request.method == "POST" and request.url.path == f"{PREFIX}/datasets"
+    try:
+        if host not in LOCAL_HOSTS or (is_upload and origin is not None
+                                       and origin != f"http://{request.headers.get('host')}"):
+            raise ApiError(403, "FORBIDDEN_ORIGIN", "Use the local application origin.")
+        if is_upload:
+            # Bound multipart framing as well as the uploaded file itself.
+            length = request.headers.get("content-length")
+            if length is None or not length.isascii() or not length.isdecimal() or len(length) > 10:
+                raise ApiError(400, "INVALID_REQUEST", "Send a multipart upload with a valid content length.")
+            if int(length) > MAX_FILE_BYTES + 64 * 1024:
+                raise limit_error()
+            if not UPLOAD_SLOT.acquire(blocking=False):
+                raise ApiError(503, "SERVICE_UNAVAILABLE", "An import is in progress. Try again shortly.")
+            try:
+                response = await call_next(request)
+            finally:
+                UPLOAD_SLOT.release()
+        else:
+            response = await call_next(request)
+    except ApiError as exc:
+        response = error_response(request, exc.status, exc.code, exc.message, exc.details)
+    except Exception:
+        response = error_response(request, 500, "INTERNAL_ERROR", "The request could not be completed.")
+    response.headers["X-Request-ID"] = request.state.request_id
+    response.headers["Cache-Control"] = "no-store"
+    route = getattr(request.scope.get("route"), "path", "unmatched")
+    log.info("%s %s %s %dms request_id=%s code=%s", request.method, route, response.status_code,
+             (perf_counter() - started) * 1000, request.state.request_id,
+             getattr(request.state, "error_code", "-"))
+    return response
+
+
+@app.exception_handler(ApiError)
+async def application_error(request, exc):
+    return error_response(request, exc.status, exc.code, exc.message, exc.details)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_parameters(request, exc):
+    malformed = any(error["type"] == "json_invalid" for error in exc.errors())
+    return error_response(request, 400 if malformed else 422,
+                          "INVALID_REQUEST" if malformed else "VALIDATION_ERROR",
+                          "Check the request fields and their types.")
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request, exc):
+    code = {400: "INVALID_REQUEST", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(exc.status_code, "HTTP_ERROR")
+    return error_response(request, exc.status_code, code, "The request could not be processed.")
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(request, exc):
+    if getattr(getattr(exc, "orig", None), "sqlstate", None) in {"23502", "23503", "23505", "23514"}:
+        return error_response(request, 500, "INTERNAL_ERROR", "The database rejected the operation.")
+    return error_response(request, 503, "SERVICE_UNAVAILABLE", "The database is unavailable.")
+
+
+@app.get(f"{PREFIX}/health")
+def health():
+    with engine.connect() as connection:
+        version = connection.scalar(text("SELECT version_num FROM alembic_version"))
+        if version != "0001_initial":
+            raise ApiError(503, "SERVICE_UNAVAILABLE", "The database migration is required.")
+        connection.execute(text("SELECT id FROM datasets LIMIT 0"))
+        connection.execute(text("SELECT 1 FROM sales_orders JOIN sales_lines USING (dataset_id, order_id) LIMIT 0"))
+        if connection.scalar(text("SELECT id FROM app_settings WHERE id = 1")) != 1:
+            raise ApiError(503, "SERVICE_UNAVAILABLE", "The initial settings are missing.")
+    return {"status": "ok"}
+
+
+@app.get(f"{PREFIX}/datasets", response_model=DatasetPage)
+def dataset_list(limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0, le=2**63 - 1)):
+    with engine.connect() as connection:
+        return datasets.list_datasets(connection, limit, offset)
+
+
+def require_dataset(connection, dataset_id):
+    dataset = datasets.find(connection, dataset_id=dataset_id)
+    if dataset is None:
+        raise ApiError(404, "DATASET_NOT_FOUND", "The dataset could not be found.")
+    return dataset
+
+
+@app.get(f"{PREFIX}/datasets/{{dataset_id}}", response_model=Dataset)
+def dataset_details(dataset_id: UUID):
+    with engine.connect() as connection:
+        return require_dataset(connection, dataset_id)
+
+
+@app.get(f"{PREFIX}/datasets/{{dataset_id}}/analytics/overview", response_model=Overview)
+def dataset_overview(dataset_id: UUID, start: str | None = Query(None, alias="from"), to: str | None = None):
+    with engine.connect() as connection:
+        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+        return overview(connection, require_dataset(connection, dataset_id), start, to)
+
+
+@app.post(f"{PREFIX}/datasets", status_code=201, response_model=ImportResult,
+          responses={200: {"model": ImportResult, "description": "Existing dataset"}})
+def upload_dataset(response: Response, file: UploadFile = File()):
+    filename = PurePosixPath((file.filename or "").replace("\\", "/")).name
+    source_format = PurePosixPath(filename).suffix.lower().removeprefix(".")
+    if source_format not in {"csv", "xlsx"}:
+        raise unsupported_file()
+    filename = "".join(char for char in filename if char.isprintable())[-255:]
+    digest = sha256()
+    size = 0
+    for chunk in iter(lambda: file.file.read(64 * 1024), b""):
+        size += len(chunk)
+        if size > MAX_FILE_BYTES:
+            raise limit_error()
+        digest.update(chunk)
+    if not size:
+        raise ApiError(422, "IMPORT_VALIDATION_FAILED", "The file is empty.",
+                       {"issues": [{"code": "EMPTY_DATASET", "row": 1, "column": None}], "truncated": False})
+    content_hash = digest.hexdigest()
+    file.file.seek(0)
+    is_zip = file.file.read(4) == b"PK\x03\x04"
+    if (source_format == "xlsx") != is_zip:
+        raise unsupported_file()
+    file.file.seek(0)
+    with engine.connect() as connection:
+        existing = datasets.find(connection, content_hash=content_hash)
+    if existing is not None:
+        response.status_code = 200
+        return {"dataset": existing, "reused": True}
+    parsed = read_sales(file.file, source_format)
+    with engine.begin() as connection:
+        dataset, reused = datasets.create_snapshot(
+            connection, parsed, content_hash=content_hash, filename=filename, source_format=source_format, size=size,
+        )
+    if reused:
+        response.status_code = 200
+    return {"dataset": dataset, "reused": reused}

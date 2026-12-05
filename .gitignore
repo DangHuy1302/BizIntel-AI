@@ -1,0 +1,66 @@
+# Secrets and local overrides
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+/secrets/
+/credentials/
+credentials.json
+service-account*.json
+
+# Dependencies and Python environments
+node_modules/
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Builds, caches, and test output
+dist/
+build/
+.vite/
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+test-results/
+playwright-report/
+*.log
+
+# Local uploads, exports, database storage, and scratch files
+/data/
+/uploads/
+/exports/
+/pgdata/
+/tmp/
+/private/
+*.sqlite*
+*.db
+*.dump
+*.bak
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.xlsm
+*.parquet
+!/fixtures/synthetic/**/*.csv
+!/fixtures/synthetic/**/*.xlsx
+
+# Local editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
