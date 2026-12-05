@@ -75,6 +75,10 @@ export function DataSources() {
           <a className="button secondary" href="/sales-demo.csv" download><Download size={16} /> CSV</a>
           <a className="button secondary" href="/sales-demo.xlsx" download><Download size={16} /> XLSX</a>
         </div>
+        <p>Bộ bán hàng tổng hợp cả năm 2025 dùng để xem xu hướng và xếp hạng.</p>
+        <div className="sample-links">
+          <a className="button secondary" href="/business-demo.csv" download><Download size={16} /> CSV bán hàng 2025</a>
+        </div>
         <details className="schema"><summary>Hợp đồng cột đầu vào</summary>
           <p><code>order_id, line_id, order_date, customer_id, product_id, product_name, quantity, unit_price, unit_cost</code></p>
           <p><code>category</code> là tùy chọn. Dùng ngày YYYY-MM-DD và giá nguyên VND. Trong XLSX, lưu mã dưới dạng văn bản.</p>

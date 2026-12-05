@@ -5,6 +5,7 @@ RUN npm ci
 COPY frontend/ ./
 COPY fixtures/synthetic/sales-demo.csv /fixtures/synthetic/sales-demo.csv
 COPY fixtures/synthetic/sales-demo.xlsx /fixtures/synthetic/sales-demo.xlsx
+COPY fixtures/synthetic/business-demo.csv /fixtures/synthetic/business-demo.csv
 RUN npm run build
 
 FROM nginx:alpine
