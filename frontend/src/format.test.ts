@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayPeriod, money, percentage, shiftDay } from './format'
+import { displayPeriod, money, optionalMoney, percentage, selectedDays, shiftDay } from './format'
 
 describe('Overview formatting', () => {
   it('converts inclusive date filters across month and year boundaries', () => {
@@ -13,5 +13,18 @@ describe('Overview formatting', () => {
   it('distinguishes zero percentage and a missing denominator', () => {
     expect(percentage(null)).toBe('—')
     expect(percentage('0.00')).toBe('0,00%')
+  })
+  it('preserves exact averages and distinguishes zero from no denominator', () => {
+    expect(optionalMoney(null)).toBe('—')
+    expect(optionalMoney('0')).toBe('0 ₫')
+    expect(optionalMoney('9999999999999999999')).toBe('9.999.999.999.999.999.999 ₫')
+  })
+  it('enforces the 366-day inclusive range and rejects normalized invalid dates', () => {
+    const period = (from: string, to?: string) => selectedDays(new URLSearchParams(to ? { from, to } : { from }))
+    expect(period('2024-01-01', '2024-12-31')).not.toBeNull()
+    expect(period('2024-01-01', '2025-01-01')).toBeNull()
+    expect(period('2025-02-30', '2025-03-02')).toBeNull()
+    expect(period('2025-02-01', '2025-01-01')).toBeNull()
+    expect(period('2025-02-01')).toBeNull()
   })
 })

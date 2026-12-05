@@ -44,6 +44,8 @@ Cố định kỳ hiện tại `[2025-01-04, 2025-01-07)`, kỳ trước `[2025-
 
 Tăng trưởng doanh thu là 120,00%. Chuỗi ngày doanh thu/lợi nhuận lần lượt là `200/80`, `50/20`, `300/110`. Xếp theo doanh thu, sản phẩm P1, P2, P3 có cặp `400/160`, `150/60`, `0/−10`. Danh mục A có `400/150`, nhóm `null` có `150/60`. Tháng 01 trong kỳ phải khớp tổng kỳ. Thêm một dòng trống và một bản sao của O3/L2 vẫn trả bảy dòng, `skipped_blank_rows=1`, `duplicate_rows=1` và `missing_category_rows=3`.
 
+Giá trị đơn trung bình là 138 VND, doanh thu trung bình mỗi khách là 183 VND. C3 dẫn đầu với 350 VND từ hai đơn, tiếp theo là C1 với 200 VND và C4 với 0 VND. Nhóm có 1, 2, 3, từ 4 đơn lần lượt có 2, 1, 0, 0 khách. Nếu bắt đầu từ ngày 05 và giữ nguyên ngày kết thúc, tỷ lệ quay lại là 0% còn tỷ lệ mua lặp là 50%.
+
 ## Ma trận kiểm thử
 
 | ID | Yêu cầu | Ca kiểm thử và điều kiện qua |
