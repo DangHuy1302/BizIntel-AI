@@ -56,7 +56,7 @@ def daily_amounts(connection, scope):
 def sales_metrics(daily, count_orders):
     revenue = sum(amount[0] for amount in daily.values())
     profit = sum(amount[1] for amount in daily.values())
-    return {"revenue": str(revenue), "gross_profit": str(profit), "orders": count_orders,
+    return {"revenue": str(revenue), "gross_profit": str(profit), "orders": int(count_orders),
             "gross_margin_pct": percentage(profit, revenue)}
 
 
@@ -246,20 +246,28 @@ def ranked_customers(connection, scope, activity, start, limit, offset):
     ]
 
 
-def customers(connection, dataset, start, end, *, limit, offset):
-    start, end = get_period(dataset, start, end)
-    dataset_id = dataset["id"]
+def customer_summary(connection, dataset_id, start, end):
     scope = order_scope(dataset_id, start, end)
     activity = customer_activity(dataset_id, scope)
     counts = customer_counts(connection, activity, start)
     metrics = customer_metrics(counts)
     total = metrics["customers"]
     revenue = sum(value[0] for value in daily_amounts(connection, scope).values()) if total else 0
+    metrics["returning_rate_pct"] = percentage(metrics["returning_customers"], total)
+    metrics["average_customer_revenue"] = ratio(revenue, total)
+    return metrics, counts
+
+
+def customers(connection, dataset, start, end, *, limit, offset):
+    start, end = get_period(dataset, start, end)
+    dataset_id = dataset["id"]
+    scope = order_scope(dataset_id, start, end)
+    activity = customer_activity(dataset_id, scope)
+    metrics, counts = customer_summary(connection, dataset_id, start, end)
+    total = metrics["customers"]
     return {
         "scope": result_scope(dataset, start, end, bool(total)),
         **metrics,
-        "returning_rate_pct": percentage(metrics["returning_customers"], total),
-        "average_customer_revenue": ratio(revenue, total),
         "series": customer_trend(connection, scope, activity, start, end) if total else [],
         "frequency": [{"bucket": bucket, "customers": counts[key]} for bucket, key in
                       (("1", "once"), ("2", "twice"), ("3", "three"), ("4+", "four_plus"))],

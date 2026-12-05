@@ -6,17 +6,20 @@ from time import perf_counter
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, File, Query, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
-from app.db import engine
+from app.copilot.contracts import CopilotRequest, CopilotResult
+from app.copilot.service import run_local
+from app.db import engine, settings
 from app.errors import ApiError, limit_error, unsupported_file
 from app.repositories import datasets
 from app.schemas import CustomerAnalytics, Dataset, DatasetPage, ImportResult, Overview, SalesAnalytics, SalesGroup, SalesMetric
-from app.services.analytics import customers, overview, sales
+from app.services.analytics import customers, get_period, order_scope, overview, result_scope, sales
 from app.services.imports import MAX_FILE_BYTES, read_sales
 
 app = FastAPI(title="BizIntel AI", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
@@ -41,10 +44,17 @@ async def request_context(request: Request, call_next):
     host = request.url.hostname
     origin = request.headers.get("origin")
     is_upload = request.method == "POST" and request.url.path == f"{PREFIX}/datasets"
+    is_copilot = request.method == "POST" and request.url.path.endswith("/copilot")
     try:
-        if host not in LOCAL_HOSTS or (is_upload and origin is not None
+        if host not in LOCAL_HOSTS or ((is_upload or is_copilot) and origin is not None
                                        and origin != f"http://{request.headers.get('host')}"):
             raise ApiError(403, "FORBIDDEN_ORIGIN", "Use the local application origin.")
+        if is_copilot:
+            length = request.headers.get("content-length", "")
+            if not length.isascii() or not length.isdecimal() or len(length) > 10:
+                raise ApiError(400, "INVALID_REQUEST", "Send JSON with a valid content length.")
+            if int(length) > 8192:
+                raise ApiError(413, "REQUEST_LIMIT_EXCEEDED", "The Copilot payload exceeds 8 KiB.")
         if is_upload:
             # Bound multipart framing as well as the uploaded file itself.
             length = request.headers.get("content-length")
@@ -158,6 +168,23 @@ def dataset_customers(
     with engine.connect() as connection:
         connection.exec_driver_sql("SET TRANSACTION READ ONLY")
         return customers(connection, require_dataset(connection, dataset_id), start, to, limit=limit, offset=offset)
+
+
+def load_copilot_scope(dataset_id, data):
+    with engine.connect() as connection:
+        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+        dataset = require_dataset(connection, dataset_id)
+        start, end = get_period(dataset, data.start, data.end)
+        has_data = connection.scalar(select(select(1).where(order_scope(dataset_id, start, end)).exists()))
+        locale = connection.scalar(select(settings.c.default_locale).where(settings.c.id == 1))
+        return dataset, result_scope(dataset, start, end, has_data), locale or "vi"
+
+
+@app.post(f"{PREFIX}/datasets/{{dataset_id}}/copilot", response_model=CopilotResult)
+async def dataset_copilot(dataset_id: UUID, data: CopilotRequest):
+    dataset, scope, locale = await run_in_threadpool(load_copilot_scope, dataset_id, data)
+    fallback = "gemini_unconfigured" if data.mode == "gemini" else None
+    return await run_in_threadpool(run_local, engine, data, dataset, scope, locale, fallback)
 
 
 @app.post(f"{PREFIX}/datasets", status_code=201, response_model=ImportResult,
