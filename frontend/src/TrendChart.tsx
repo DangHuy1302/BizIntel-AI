@@ -1,16 +1,14 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { ReactNode } from 'react'
-
 export type TrendPoint = { key: string; label: string; first: string | number; second: string | number }
 
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact' })
 
-export function TrendChart({ points, labels, format, tableLabel, controls, amounts = false }: {
+export function TrendChart({ points, labels, format, tableLabel, amounts = false }: {
   points: TrendPoint[]; labels: readonly [string, string]; format: (value: string | number) => string
-  tableLabel: string; controls?: ReactNode; amounts?: boolean
+  tableLabel: string; amounts?: boolean
 }) {
   return <>
-    <div className="trend-toolbar">{controls}
+    <div className="trend-toolbar">
       <div className="legend"><span><i />{labels[0]}</span><span><i />{labels[1]}</span></div>
     </div>
     <div className="chart">
