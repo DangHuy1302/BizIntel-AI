@@ -16,9 +16,11 @@ def infer_locale(question, default):
     if not question:
         return default
     text = normalize(question)
-    if re.search(r"\b(doanh thu|loi nhuan|khach hang|don hang|xu huong|san pham|danh muc|ky nay|giup|thang)\b", text):
+    if re.search(r"\b(doanh thu|loi nhuan|khach hang|don hang|xu huong|san pham|danh muc|ky nay|giup|thang|"
+                 r"bao nhieu|tai sao|con thi sao)\b", text):
         return "vi"
-    if re.search(r"\b(the|what|show|how|please|tell|revenue|profit|customers|overview|orders|sales|trend|products|compare)\b", text):
+    if re.search(r"\b(the|what|show|how|why|which|please|tell|revenue|profit|customers|overview|orders|sales|"
+                 r"trend|products|compare)\b", text):
         return "en"
     return default
 

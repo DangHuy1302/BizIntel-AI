@@ -151,6 +151,12 @@ def render_answer(bundle, sections, scope, locale):
         elif template == "trend":
             start, end = evidence[0], evidence[-1]
             assert isinstance(start, TimeEvidence) and isinstance(end, TimeEvidence)
+            if len(evidence) == 1:
+                label = start.group_key[:7] if start.group_by == "month" else start.group_key
+                revenue, profit = amount(start.revenue, locale), amount(start.gross_profit, locale)
+                lines.append(translated((f"{label}: Doanh thu {revenue} VND, lợi nhuận gộp {profit} VND.",
+                                         f"{label}: Revenue {revenue} VND, gross profit {profit} VND."), locale))
+                continue
             peak = max(evidence, key=lambda item: int(item.revenue))
             if bundle.truncated:
                 lines.append(translated((
