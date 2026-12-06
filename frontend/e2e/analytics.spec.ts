@@ -77,6 +77,58 @@ test('shows loading, empty period, error, and retry', async ({ page, request }) 
   await expect(page.getByText('Không có đơn hàng trong kỳ này.', { exact: false })).toBeVisible()
 })
 
+test('links the date-range error and opens the trend table by keyboard', async ({ page, request }) => {
+  const id = await importDemo(request, 'sales-demo.csv')
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/?' + new URLSearchParams({ dataset: id, from: '2025-01-04', to: '2025-01-06' }))
+
+  const start = page.getByLabel('Từ ngày')
+  const end = page.getByLabel('Đến hết ngày')
+  await start.fill('2025-01-07')
+  await page.getByRole('button', { name: 'Áp dụng' }).press('Enter')
+  await expect(page.getByRole('alert')).toBeVisible()
+  for (const input of [start, end]) {
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await expect(input).toHaveAccessibleDescription('Chọn khoảng ngày hợp lệ từ 1 đến 366 ngày.')
+  }
+  await start.fill('2025-01-04')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const trendTable = page.getByText('Xem bảng số liệu theo ngày')
+  await trendTable.press('Enter')
+  await page.keyboard.press('Tab')
+  const tableRegion = page.getByRole('region', { name: 'Xem bảng số liệu theo ngày' })
+  await expect(tableRegion).toBeFocused()
+  await expect(tableRegion.getByRole('cell', { name: '300 ₫' })).toBeVisible()
+})
+
+test('keeps the current chart when a previous grouping request is delayed', async ({ page, request }) => {
+  const id = await importDemo(request, 'sales-demo.csv')
+  let release!: () => void
+  const delayed = new Promise<void>(resolve => { release = resolve })
+  const monthly = page.waitForRequest(url => url.url().includes('group_by=month'))
+  await page.route('**/analytics/sales?**group_by=month', async route => {
+    await delayed
+    await route.continue().catch(() => undefined)
+  })
+  await page.goto('/sales?' + new URLSearchParams({ dataset: id, from: '2025-01-04', to: '2025-01-06' }))
+  const grain = page.getByLabel('Nhóm thời gian')
+  const dailyTable = page.getByText('Xem bảng số liệu theo ngày')
+  await expect(dailyTable).toBeVisible()
+  try {
+    await grain.selectOption('month')
+    await monthly
+    await expect(page.getByText('Đang tính KPI bán hàng…')).toBeVisible()
+    await grain.selectOption('day')
+    await expect(dailyTable).toBeVisible()
+  } finally {
+    release()
+  }
+  await page.unrouteAll({ behavior: 'wait' })
+  await dailyTable.click()
+  await expect(page.getByRole('cell', { name: '06/01/2025' })).toBeVisible()
+  await expect(page.getByText('Xem bảng số liệu theo tháng')).toHaveCount(0)
+})
+
 test('loads and pages the synthetic business dataset', async ({ page, request }) => {
   const id = await importDemo(request, 'business-demo.csv')
   const screenshotFolder = process.env.BIZINTEL_SCREENSHOTS

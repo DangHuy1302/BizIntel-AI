@@ -106,13 +106,17 @@ test('navigates all screens without overflow or errors on desktop, tablet and mo
   const id = await importDemo(request)
   const problems: string[] = []
   page.on('pageerror', error => problems.push(error.message))
-  page.on('console', message => { if (message.type() === 'error') problems.push(message.text()) })
+  page.on('console', message => { if (['error', 'warning'].includes(message.type())) problems.push(message.text()) })
   page.on('response', response => { if (response.url().includes('/api/') && !response.ok()) problems.push(response.url()) })
-  const screens = ['Overview', 'Data Sources', 'Sales', 'Customers', 'AI Copilot', 'Reports', 'Settings']
+  const screens = [
+    ['Overview', 'Xu hướng bán hàng'], ['Data Sources', 'Nhập tệp bán hàng'], ['Sales', 'Xu hướng bán hàng'],
+    ['Customers', 'Xu hướng khách hàng'], ['AI Copilot', 'Phạm vi phân tích'],
+    ['Reports', 'Bản xem trước báo cáo'], ['Settings', 'Tùy chọn ứng dụng'],
+  ]
   for (const width of [1440, 900, 360]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto(reportPath(id))
-    for (const name of screens) {
+    for (const [name, loadedHeading] of screens) {
       if (width === 360) {
         const menu = page.getByRole('button', { name: /Menu điều hướng|Navigation menu/ })
         await menu.press('Enter')
@@ -127,6 +131,15 @@ test('navigates all screens without overflow or errors on desktop, tablet and mo
       }
       await page.getByRole('link', { name, exact: true }).click()
       await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+      await expect(page.getByRole('heading', { name: loadedHeading, exact: true })).toBeVisible()
+      await expect(page.getByRole('status').filter({ hasText: 'Hệ thống sẵn sàng' })).toBeVisible()
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+      if (name === 'Data Sources' && width === 360) {
+        const sources = page.getByRole('region', { name: 'Bảng bộ dữ liệu đã nhập' })
+        await sources.press('ArrowRight')
+        await expect(sources).toBeFocused()
+        await expect.poll(() => sources.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
+      }
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
   }

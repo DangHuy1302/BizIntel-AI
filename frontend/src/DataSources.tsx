@@ -108,7 +108,8 @@ export function DataSources() {
       {list.loading && <Loading label={t("Đang tải danh sách…", "Loading datasets…")} />}
       {list.error && <RequestError error={list.error} retry={list.retry} />}
       {list.value?.total === 0 && <p className="empty-inline">{t("Chưa có bộ dữ liệu. Hãy nhập tệp bán hàng ở trên.", "No datasets yet. Import a sales file above.")}</p>}
-      {list.value && list.value.items.length > 0 && <div className="table-scroll"><table>
+      {list.value && list.value.items.length > 0 && <div className="table-scroll" tabIndex={0} role="region"
+        aria-label={t('Bảng bộ dữ liệu đã nhập', 'Imported datasets table')}><table>
         <thead><tr><th>{t("Tệp nguồn", "Source file")}</th><th>{t("Định dạng", "Format")}</th><th>{t("Phạm vi ngày", "Date range")}</th><th>{t("Ngày nhập", "Imported")}</th><th>{t("Dòng", "Rows")}</th><th>{t("Phân tích", "Analysis")}</th></tr></thead>
         <tbody>{list.value.items.map(dataset => <tr key={dataset.id}><td className="file-name">{dataset.original_name}</td>
           <td>{dataset.source_format.toUpperCase()}</td><td>{displayDay(dataset.min_order_date)} – {displayDay(dataset.max_order_date)}</td>

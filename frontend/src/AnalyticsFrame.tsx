@@ -39,15 +39,17 @@ function Filters({ dataset, list, days, path }: {
       </label>
       <label><span><CalendarDays size={14} /> {t("Từ ngày", "From date")}</span>
         <input type="date" min="1901-01-01" max="2099-12-31" required value={start}
+          aria-invalid={invalid || undefined} aria-describedby={invalid ? 'date-range-error' : undefined}
           onChange={event => { setStart(event.target.value); setInvalid(false) }} />
       </label>
       <label><span>{t("Đến hết ngày", "Through date")}</span>
         <input type="date" min="1901-01-01" max="2099-12-31" required value={end}
+          aria-invalid={invalid || undefined} aria-describedby={invalid ? 'date-range-error' : undefined}
           onChange={event => { setEnd(event.target.value); setInvalid(false) }} />
       </label>
       <button className="button primary" type="submit"><Filter size={16} /> {t("Áp dụng", "Apply")}</button>
     </form>
-    {invalid && <p className="form-error" role="alert">{t("Chọn khoảng ngày hợp lệ từ 1 đến 366 ngày.", "Choose a valid date range of 1 to 366 days.")}</p>}
+    {invalid && <p id="date-range-error" className="form-error" role="alert">{t("Chọn khoảng ngày hợp lệ từ 1 đến 366 ngày.", "Choose a valid date range of 1 to 366 days.")}</p>}
     {list.total > list.items.length && <a className="mt-2 inline-block text-blue-700" href="/sources">{t("Xem tất cả bộ dữ liệu", "View all datasets")}</a>}
   </section>
 }
