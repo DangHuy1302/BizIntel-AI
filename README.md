@@ -2,11 +2,11 @@
 
 **AI-Powered Business Intelligence Copilot** · Dự án portfolio của **Bùi Đăng Huy** ([DangHuy1302](https://github.com/DangHuy1302)), ngành Hệ thống thông tin, Đại học Thủy lợi.
 
-BizIntel AI chuyển dữ liệu bán hàng từ CSV hoặc Excel thành dashboard. Người dùng chọn bộ dữ liệu và khoảng ngày, theo dõi KPI và hỏi Copilot bằng tiếng Việt hoặc tiếng Anh. Câu trả lời có số liệu, kỳ, nguồn và bằng chứng từ PostgreSQL.
+BizIntel AI giúp chủ cửa hàng và chuyên viên phân tích chuyển dữ liệu bán hàng từ CSV hoặc Excel thành KPI có thể đối chiếu. Từ cùng một nguồn và khoảng ngày, người dùng có thể kiểm tra biến động doanh thu, xem sản phẩm và khách hàng đóng góp nhiều nhất, hỏi Copilot bằng tiếng Việt hoặc tiếng Anh và tải báo cáo CSV để chia sẻ.
 
 ## Trạng thái phát triển
 
-**Giai đoạn 05 · Reports và Settings.** Cả bảy màn hình chạy qua Docker Compose trên Windows. Reports đối chiếu KPI của hai kỳ và tải CSV. Settings lưu ngôn ngữ mặc định và quyền sử dụng Gemini trong PostgreSQL. Local Copilot đã chạy với dữ liệu thật từ fixture. Gemini đã qua kiểm thử mock trên Google GenAI SDK và chưa được kiểm chứng live.
+**MVP v1.0.0 · Giai đoạn 06.** Bảy màn hình được nghiệm thu trên Docker Compose và PostgreSQL cô lập trên Windows. Local Copilot chạy bằng dữ liệu đã nhập. Gemini tùy chọn đã qua kiểm thử mock trên Google GenAI SDK. Smoke test live chờ cấu hình Free Tier. [Ma trận nghiệm thu](docs/MVP_ACCEPTANCE.md) · [Báo cáo hiệu năng](docs/PERFORMANCE_REPORT.md) · [Changelog](CHANGELOG.md)
 
 ## Chạy trên Windows
 
@@ -52,14 +52,12 @@ docker compose up --build -d --wait
 
 Để kiểm thử **Gemini** trên fixture giả lập, điền model và khóa của dự án Gemini Developer API **Free Tier** vào `.env` cục bộ. Chạy lại `docker compose up -d --wait api` và `docker compose restart web`. Trong **Settings**, bật **Cho phép dùng Gemini** và lưu. Chọn Gemini cho lượt hỏi cần kiểm thử. **Configured** cho biết backend có đủ khóa và model. Việc xác thực khóa và quyền sử dụng model diễn ra khi gọi Gemini. [Model và Free Tier](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
 
-Sau khi nâng cấp từ M4, mở **Settings** để lưu quyền Gemini cho bản M5.
-
 ```dotenv
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_API_KEY=
 ```
 
-Gemini nhận tín hiệu nghiệp vụ đã lọc và số liệu tổng hợp để chọn tool và mẫu trả lời. Nội dung câu hỏi, tên nguồn và các mã định danh ở lại backend. Khi Gemini thiếu cấu hình, hết quota, timeout hoặc trả cấu trúc sai, Copilot chuyển sang Local và hiển thị lý do. Xem [sơ đồ luồng Copilot](docs/ARCHITECTURE.md#luồng-copilot) và [hợp đồng bằng chứng](docs/AI_COPILOT_DESIGN.md#bằng-chứng-và-structured-output).
+Gemini nhận tín hiệu nghiệp vụ đã lọc và số liệu tổng hợp để chọn tool và mẫu trả lời. Nội dung câu hỏi, tên nguồn và các mã định danh ở lại backend. Khi Gemini thiếu cấu hình, hết quota, timeout hoặc trả cấu trúc sai, Copilot chuyển sang Local và hiển thị lý do. [Hợp đồng bằng chứng](docs/AI_COPILOT_DESIGN.md#bằng-chứng-và-structured-output) · [Smoke test bằng fixture giả lập](docs/MVP_ACCEPTANCE.md#smoke-test-gemini-live)
 
 ## Ảnh giao diện thực tế
 
@@ -85,7 +83,25 @@ Gemini nhận tín hiệu nghiệp vụ đã lọc và số liệu tổng hợp 
 
 React, TypeScript, Vite, Tailwind CSS và Recharts chạy trong SPA do Nginx phục vụ. Nginx chuyển tiếp `/api/` cùng origin đến FastAPI. Backend dùng Pydantic cho hợp đồng phản hồi và SQLAlchemy cho truy cập PostgreSQL. Alembic tạo schema và dữ liệu cấu hình ban đầu.
 
-Import kiểm tra định dạng và giới hạn, chuẩn hóa dòng, rồi ghi snapshot trong một transaction. Hash SHA-256 nhận diện lần nhập lại. Analytics, Reports và Copilot dùng chung các truy vấn KPI. CSV UTF-8 BOM chứa KPI tổng hợp, mã dataset và các biên kỳ. Ô trống biểu thị giá trị chưa xác định. Settings lưu hai tùy chọn trong PostgreSQL và suy ra trạng thái Gemini tại backend. [Kiến trúc](docs/ARCHITECTURE.md) · [Hợp đồng API](docs/API_DESIGN.md) · [Hợp đồng dữ liệu](docs/REQUIREMENTS.md)
+```mermaid
+flowchart LR
+    User[Trình duyệt] --> Web[Nginx và React SPA]
+    Web --> API[FastAPI]
+    API --> Import[Kiểm tra CSV/XLSX và SHA-256]
+    Import --> Snapshot[Chuẩn hóa và ghi snapshot nguyên tử]
+    Snapshot --> DB[(PostgreSQL)]
+    API --> Analytics[Analytics theo dataset và kỳ]
+    API --> Reports[Reports và Export CSV]
+    API --> Copilot[Local Copilot và bằng chứng]
+    API --> Settings[Settings]
+    Reports --> Analytics
+    Copilot --> Analytics
+    Analytics --> DB
+    Settings --> DB
+    Copilot -.->|Tín hiệu và KPI đã lọc| Gemini[Gemini tùy chọn]
+```
+
+Import kiểm tra định dạng, chuẩn hóa dòng rồi ghi snapshot trong một transaction. Hash SHA-256 nhận diện lần nhập lại. Analytics, Reports và Copilot chia sẻ truy vấn KPI. CSV UTF-8 BOM chứa KPI tổng hợp, mã dataset và biên kỳ. Copilot khóa phạm vi, chọn một công cụ đọc và dựng câu trả lời từ bằng chứng. Khi Gemini được chọn và được cấp quyền, backend xác thực tool do model đề xuất, lấy KPI từ Analytics rồi xác thực mẫu trình bày qua Structured Output. [Kiến trúc và luồng Copilot](docs/ARCHITECTURE.md) · [Hợp đồng API](docs/API_DESIGN.md) · [Hợp đồng dữ liệu](docs/REQUIREMENTS.md)
 
 ## Kiểm thử
 
@@ -110,15 +126,9 @@ Pop-Location
 
 Đã kiểm chứng trên Windows với Python 3.14, Node.js 22, Docker Desktop và Microsoft Edge. Pytest kiểm tra parser, HTTP qua Compose, phân trang, tỷ lệ và đối chiếu KPI giữa ba màn hình. Vitest kiểm tra khoảng ngày, số 0 và số liệu tiền chính xác. Playwright kiểm tra nhập file, giữ bộ lọc, bảng và biểu đồ, phân trang, trạng thái rỗng/lỗi và giao diện ở 360 px. Hai ca giao dịch PostgreSQL chạy riêng trên database tạm đã áp migration.
 
-Kiểm thử giai đoạn 04 bổ sung đối chiếu evidence với dashboard, câu hỏi Việt/Anh, yêu cầu sai và đổi bộ lọc. Mock Gemini dùng HTTP transport giả lập qua SDK thật, kiểm tra Function Calling, Structured Output, dữ liệu outbound và fallback. Chạy bộ hồi quy với Gemini tắt. Để tạo lại hai ảnh Copilot, đặt `BIZINTEL_COPILOT_SCREENSHOTS=../docs/screenshots` trong môi trường của lệnh Playwright tại thư mục frontend.
+MVP có **102 Pytest**, **4 ca PostgreSQL chạy riêng**, **6 Vitest** và **17 Playwright** đạt. Mock Gemini dùng HTTP transport giả lập qua SDK để kiểm tra hai pha, dữ liệu outbound và fallback. Playwright kiểm tra cả bảy màn hình ở 1.440, 900 và 360 px, điều hướng bằng bàn phím và đổi ngôn ngữ. Settings lưu qua lần khởi động lại API. [Kết quả hồi quy và lệnh chạy PostgreSQL](docs/MVP_ACCEPTANCE.md#kết-quả-kiểm-thử)
 
-Kiểm thử M5 đối chiếu Reports với Overview, Customers và Copilot, kiểm tra BOM, tên tệp và nội dung CSV. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-settings-restart.ps1` từ thư mục gốc để kiểm tra Settings sau khi API khởi động lại. Playwright kiểm tra bảy màn hình ở 1.440, 900 và 360 px, gồm điều hướng bằng bàn phím và đổi ngôn ngữ. Đặt `BIZINTEL_M5_SCREENSHOTS=../docs/screenshots` để chụp lại hai ảnh M5 khi chạy Playwright.
-
-Đo p95 cục bộ với 30 request tuần tự cho mỗi endpoint sau warmup, trên snapshot tổng hợp 14.602 dòng và kỳ nửa cuối 2025. Overview đạt **68,2 ms**, Sales theo sản phẩm **61,0 ms**, Customers **89,5 ms**. Bộ đo hiệu năng ở ngưỡng 50.000 dòng thuộc đợt chốt MVP.
-
-Trong M4, câu hỏi doanh thu chạy ở chế độ Local đạt **57,9 ms p95** qua 30 request tuần tự sau warmup trên cùng snapshot, với kỳ tháng 12/2025.
-
-Trong M5, Reports CSV đạt **58,5 ms p95** với cùng dữ liệu, kỳ và cách đo. Bộ hồi quy M5 có **98 ca Pytest**, **2 ca giao dịch PostgreSQL chạy riêng**, **6 ca Vitest** và **15 ca Playwright** đạt.
+Benchmark 50.000 dòng trên Windows đạt cả sáu lượt nhập, với CSV **7,970–8,716 giây**, XLSX **17,358–17,919 giây** và đỉnh API **201,83 MiB**. p95 qua 30 request tuần tự sau warmup là **113,6 ms** cho Overview, **78,7 ms** cho Sales, **295,4 ms** cho Customers, **115,6 ms** cho Local Copilot và **77,1 ms** cho Reports CSV. [Phương pháp, số liệu và cách chạy lại](docs/PERFORMANCE_REPORT.md)
 
 ## Roadmap
 
@@ -129,7 +139,7 @@ Trong M5, Reports CSV đạt **58,5 ms p95** với cùng dữ liệu, kỳ và c
 | M3 · Analytics | Overview, Sales và Customers đã chạy và kiểm thử. Phân tích theo khu vực cần trường khu vực trong schema nguồn. |
 | M4 · AI Copilot | Local đã chạy trên Compose. Gemini đã qua mock, chưa chạy live. |
 | M5 · Báo cáo, cấu hình và UX | Reports và Settings đã chạy và kiểm thử trên Windows. |
-| M6 · Chốt MVP | Đo ngưỡng 50.000 dòng, chạy và ghi nghiệm thu trên môi trường sạch, kiểm thử Gemini live khi có khóa Free Tier. |
+| M6 · Chốt MVP | Nghiệm thu Windows, benchmark 50.000 dòng và tài liệu portfolio. Gemini live chờ khóa Free Tier. |
 
 ## Chức năng MVP
 
@@ -143,9 +153,15 @@ Trong M5, Reports CSV đạt **58,5 ms p95** với cùng dữ liệu, kỳ và c
 | Reports | Xem báo cáo KPI và tải bản CSV theo bộ lọc đang chọn. |
 | Settings | Chọn ngôn ngữ mặc định, bật quyền sử dụng Gemini và xem trạng thái cấu hình. |
 
-Phạm vi sau MVP gồm phát hiện bất thường, RFM, dự báo, Telegram Bot, người dùng và phân quyền, cùng tích hợp nhiều nguồn dữ liệu.
+## Giới hạn và hướng mở rộng
 
-## Công nghệ theo lộ trình
+- Ứng dụng chạy trên loopback cho một người dùng. Triển khai mạng cần cơ chế xác thực, phân quyền và quản lý vòng đời dữ liệu.
+- Hợp đồng bán hàng v1 dùng VND, một snapshot mỗi lượt phân tích và tối đa 50.000 dòng mỗi file. Schema chưa có khu vực, hoàn tiền hoặc chi phí hoạt động. Khách mới được xác định theo lịch sử trong dataset.
+- Copilot hỗ trợ nhóm câu hỏi đã định nghĩa. Gemini live chờ khóa Free Tier. Báo cáo dùng mẫu tổng hợp cố định và CSV.
+- Image API còn các cảnh báo High của gói Debian chưa có bản vá cho nhánh sử dụng. Build frontend thành công và Vite báo bundle JavaScript chính khoảng 712 kB trước gzip. [Rà soát bảo mật](docs/MVP_ACCEPTANCE.md#rà-soát-bảo-mật)
+- Roadmap sau MVP gồm phát hiện bất thường, RFM, dự báo, Telegram Bot, quản lý người dùng và nhập đa nguồn. [Lộ trình chi tiết](docs/ROADMAP.md)
+
+## Công nghệ
 
 | Lớp | Công nghệ |
 | --- | --- |
@@ -163,3 +179,5 @@ Phạm vi sau MVP gồm phát hiện bất thường, RFM, dự báo, Telegram B
 | Phạm vi, yêu cầu, công thức KPI | [Project Scope](docs/PROJECT_SCOPE.md), [Requirements](docs/REQUIREMENTS.md) |
 | Thiết kế hệ thống và giao diện | [Architecture](docs/ARCHITECTURE.md), [Database](docs/DATABASE_DESIGN.md), [REST API](docs/API_DESIGN.md), [AI Copilot](docs/AI_COPILOT_DESIGN.md), [UI/UX](docs/UI_UX_DESIGN.md) |
 | Triển khai và nghiệm thu | [Roadmap](docs/ROADMAP.md), [Test Plan](docs/TEST_PLAN.md) |
+| Phiên bản MVP | [Ma trận nghiệm thu](docs/MVP_ACCEPTANCE.md), [Benchmark](docs/PERFORMANCE_REPORT.md), [Changelog](CHANGELOG.md) |
+| Sử dụng và trình diễn | [Hướng dẫn người dùng](docs/USER_GUIDE.md), [Kịch bản demo 4 phút](docs/DEMO_GUIDE.md) |

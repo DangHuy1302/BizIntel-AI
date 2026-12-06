@@ -1,6 +1,6 @@
 # Lộ trình phát triển
 
-M0 là giai đoạn 01. M1–M5 hiện có thể chạy qua Compose trên Windows. M5 bổ sung báo cáo CSV, cấu hình bền vững và giao diện Việt/Anh. M6 đo tải lớn, ghi lại nghiệm thu MVP và kiểm thử Gemini live khi có khóa Free Tier. Xem kết quả hiện tại trong [README](../README.md).
+M0–M6 đã triển khai trong MVP v1.0.0. Luồng cục bộ được nghiệm thu trên Windows với Compose và benchmark 50.000 dòng. Gemini qua kiểm thử SDK giả lập. Smoke test live chờ khóa Free Tier. M7 đang ở danh sách đề xuất sau MVP. [README](../README.md) · [Ma trận nghiệm thu](MVP_ACCEPTANCE.md) · [Báo cáo hiệu năng](PERFORMANCE_REPORT.md)
 
 | Milestone | Nội dung | Phụ thuộc | Điều kiện hoàn tất |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ M0 là giai đoạn 01. M1–M5 hiện có thể chạy qua Compose trên Window
 | Rủi ro | Cách xử lý | Khi kiểm tra |
 | --- | --- | --- |
 | File thực tế thiếu line ID, giá vốn hoặc dùng ngày/số theo locale khác. | Dùng mẫu v1, chẩn đoán có vị trí và ghi nhận các phép ánh xạ cần hỗ trợ sau. | M2 |
-| Pandas và XLSX nặng trên Windows hoặc bộ tệp vượt ngân sách. | Đọc theo giới hạn, giới hạn một job parse đồng thời trong một API worker, đo bằng fixture trần và tối ưu phần đo được. | M2, M6 |
+| XLSX nặng trên Windows hoặc bộ tệp vượt ngân sách. | Đọc theo giới hạn, giới hạn một job parse đồng thời trong một API worker và đo trên fixture đủ 50.000 dòng. | M2, M6 |
 | Lịch sử dataset ngắn làm sai cách hiểu về tăng trưởng hoặc khách mới. | Hiển thị kỳ và phạm vi nguồn, làm rõ mẫu số và lịch sử quan sát được. | M3 |
 | Gemini đổi model khả dụng, hạn mức hoặc phản hồi biến động. | Model từ môi trường, kiểm thử adapter bằng mock, xác minh cấu hình tại M4 và hoàn thiện demo local. | M4, M6 |
 | Dataset chứa thông tin nhạy cảm hoặc log bị lộ. | Demo dùng fixture giả lập. Giới hạn nhãn và dữ liệu gửi provider, kiểm tra log và file chuẩn bị commit. | M2, M4, M6 |
