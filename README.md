@@ -6,7 +6,7 @@ BizIntel AI chuyển dữ liệu bán hàng từ CSV hoặc Excel thành dashboa
 
 ## Trạng thái phát triển
 
-**Giai đoạn 04 · AI Copilot.** Local Copilot đã chạy qua Docker Compose trên Windows cùng Data Sources, Overview, Sales và Customers. Tích hợp tùy chọn Gemini đã qua kiểm thử mock trên Google GenAI SDK. Kiểm thử live Gemini đang chờ khóa Free Tier. Reports và Settings thuộc M5.
+**Giai đoạn 05 · Reports và Settings.** Cả bảy màn hình chạy qua Docker Compose trên Windows. Reports đối chiếu KPI của hai kỳ và tải CSV. Settings lưu ngôn ngữ mặc định và quyền sử dụng Gemini trong PostgreSQL. Local Copilot đã chạy với dữ liệu thật từ fixture. Gemini đã qua kiểm thử mock trên Google GenAI SDK và chưa được kiểm chứng live.
 
 ## Chạy trên Windows
 
@@ -26,7 +26,7 @@ docker compose up --build -d --wait
 ```
 
 - Ứng dụng tại [127.0.0.1:8080](http://127.0.0.1:8080), API docs tại [127.0.0.1:8080/api/docs](http://127.0.0.1:8080/api/docs) và health tại [127.0.0.1:8080/api/v1/health](http://127.0.0.1:8080/api/v1/health).
-- Chỉ cổng web được publish. API tự chạy Alembic trước khi khởi động. Tài khoản PostgreSQL của API có quyền đọc và chèn. Tài khoản migration quản lý schema riêng. Giữ `.env` cục bộ và giữ thông tin đăng nhập khớp với volume PostgreSQL đã khởi tạo.
+- Chỉ cổng web được publish. API tự chạy Alembic trước khi khởi động. Tài khoản PostgreSQL của API có quyền đọc, chèn và cập nhật đúng hai cột cấu hình. Tài khoản migration quản lý schema. Giữ `.env` cục bộ và giữ thông tin đăng nhập khớp với volume PostgreSQL đã khởi tạo.
 - Chạy `docker compose down` để dừng dịch vụ và giữ volume. Dashboard và Local Copilot hoạt động khi thiếu Gemini API key.
 
 ### Demo nhanh
@@ -36,6 +36,8 @@ docker compose up --build -d --wait
 3. Chọn từ 04/01/2025 đến hết 06/01/2025 và bấm **Áp dụng**. Kết quả là doanh thu **550 VND**, lợi nhuận gộp **210 VND**, **4** đơn, **3** khách và doanh thu tăng **120%** so với kỳ liền trước.
 4. Để xem xu hướng dài hơn, tải **CSV bán hàng 2025** trong Data Sources và nhập [bộ dữ liệu tổng hợp 14.602 dòng](fixtures/synthetic/business-demo.csv). Trên Sales, chọn nửa cuối năm 2025 và nhóm theo tháng. Trên Customers, chọn tháng 12/2025 để xem xu hướng ngày, tần suất mua và xếp hạng khách. Dùng seed `20250301` để tái tạo tệp theo [hướng dẫn fixture](fixtures/synthetic/README.md).
 5. Mở **AI Copilot** và giữ fixture nhỏ cùng kỳ 04/01/2025 đến hết 06/01/2025. Chọn câu hỏi mẫu hoặc nhập một câu trực tiếp. Mở bảng bằng chứng để đối chiếu kết quả với dashboard.
+6. Mở **Reports** từ sidebar để giữ bộ lọc. Xem lại KPI của hai kỳ, sau đó chọn **Xuất CSV**. Doanh thu trong tệp là **550 VND** ở kỳ hiện tại và **250 VND** ở kỳ so sánh.
+7. Mở **Settings**, chọn tiếng Việt hoặc tiếng Anh rồi lưu. Giao diện áp dụng thay đổi ngay, và ứng dụng nạp lại lựa chọn từ PostgreSQL khi mở lần sau.
 
 | Câu hỏi mẫu | Kết quả với fixture nhỏ trong kỳ trên |
 | --- | --- |
@@ -48,10 +50,11 @@ docker compose up --build -d --wait
 
 **Local** là mặc định của mỗi lượt. Câu hỏi mẫu chạy tool đã định kiểu. Câu tự nhập được đối sánh với mẫu nghiệp vụ Việt/Anh. Khi cần đổi kỳ, dùng bộ lọc rồi gửi lại câu hỏi. Mỗi lượt dùng phạm vi hiện tại và không sử dụng lịch sử chat để suy luận câu tiếp theo.
 
-Để kiểm thử **Gemini** trên fixture giả lập, thêm ba dòng dưới đây vào `.env` cục bộ. Điền khóa của một dự án Gemini Developer API **Free Tier** vào giá trị trống, sau đó chạy lại `docker compose up -d --wait api` và `docker compose restart web`. Ở ô chat, chọn Gemini rồi gửi câu hỏi. Ứng dụng không kiểm tra loại gói qua khóa, nên dùng dự án Free Tier để tránh phí. [Model và Free Tier](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+Để kiểm thử **Gemini** trên fixture giả lập, điền model và khóa của dự án Gemini Developer API **Free Tier** vào `.env` cục bộ. Chạy lại `docker compose up -d --wait api` và `docker compose restart web`. Trong **Settings**, bật **Cho phép dùng Gemini** và lưu. Chọn Gemini cho lượt hỏi cần kiểm thử. **Configured** cho biết backend có đủ khóa và model. Việc xác thực khóa và quyền sử dụng model diễn ra khi gọi Gemini. [Model và Free Tier](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+
+Sau khi nâng cấp từ M4, mở **Settings** để lưu quyền Gemini cho bản M5.
 
 ```dotenv
-GEMINI_ENABLED=true
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_API_KEY=
 ```
@@ -74,11 +77,15 @@ Gemini nhận tín hiệu nghiệp vụ đã lọc và số liệu tổng hợp 
 
 ![Local Copilot hiển thị bảng bằng chứng cho xếp hạng sản phẩm](docs/screenshots/copilot-evidence.png)
 
+![Reports xem trước KPI hai kỳ, xu hướng và nút xuất CSV](docs/screenshots/reports.png)
+
+![Settings hiển thị cấu hình Gemini và ngôn ngữ mặc định](docs/screenshots/settings.png)
+
 ## Kiến trúc hiện tại
 
 React, TypeScript, Vite, Tailwind CSS và Recharts chạy trong SPA do Nginx phục vụ. Nginx chuyển tiếp `/api/` cùng origin đến FastAPI. Backend dùng Pydantic cho hợp đồng phản hồi và SQLAlchemy cho truy cập PostgreSQL. Alembic tạo schema và dữ liệu cấu hình ban đầu.
 
-Import kiểm tra định dạng và giới hạn, chuẩn hóa dòng, rồi ghi snapshot trong một transaction. Hash SHA-256 nhận diện lần nhập lại. Analytics và Copilot dùng chung các truy vấn KPI, xu hướng và xếp hạng. Copilot khóa phạm vi, gọi tool trong transaction chỉ đọc và dựng câu trả lời từ bằng chứng. [Kiến trúc](docs/ARCHITECTURE.md) · [Hợp đồng API](docs/API_DESIGN.md) · [Hợp đồng dữ liệu](docs/REQUIREMENTS.md)
+Import kiểm tra định dạng và giới hạn, chuẩn hóa dòng, rồi ghi snapshot trong một transaction. Hash SHA-256 nhận diện lần nhập lại. Analytics, Reports và Copilot dùng chung các truy vấn KPI. CSV UTF-8 BOM chứa KPI tổng hợp, mã dataset và các biên kỳ. Ô trống biểu thị giá trị chưa xác định. Settings lưu hai tùy chọn trong PostgreSQL và suy ra trạng thái Gemini tại backend. [Kiến trúc](docs/ARCHITECTURE.md) · [Hợp đồng API](docs/API_DESIGN.md) · [Hợp đồng dữ liệu](docs/REQUIREMENTS.md)
 
 ## Kiểm thử
 
@@ -105,9 +112,13 @@ Pop-Location
 
 Kiểm thử giai đoạn 04 bổ sung đối chiếu evidence với dashboard, câu hỏi Việt/Anh, yêu cầu sai và đổi bộ lọc. Mock Gemini dùng HTTP transport giả lập qua SDK thật, kiểm tra Function Calling, Structured Output, dữ liệu outbound và fallback. Chạy bộ hồi quy với Gemini tắt. Để tạo lại hai ảnh Copilot, đặt `BIZINTEL_COPILOT_SCREENSHOTS=../docs/screenshots` trong môi trường của lệnh Playwright tại thư mục frontend.
 
+Kiểm thử M5 đối chiếu Reports với Overview, Customers và Copilot, kiểm tra BOM, tên tệp và nội dung CSV. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-settings-restart.ps1` từ thư mục gốc để kiểm tra Settings sau khi API khởi động lại. Playwright kiểm tra bảy màn hình ở 1.440, 900 và 360 px, gồm điều hướng bằng bàn phím và đổi ngôn ngữ. Đặt `BIZINTEL_M5_SCREENSHOTS=../docs/screenshots` để chụp lại hai ảnh M5 khi chạy Playwright.
+
 Đo p95 cục bộ với 30 request tuần tự cho mỗi endpoint sau warmup, trên snapshot tổng hợp 14.602 dòng và kỳ nửa cuối 2025. Overview đạt **68,2 ms**, Sales theo sản phẩm **61,0 ms**, Customers **89,5 ms**. Bộ đo hiệu năng ở ngưỡng 50.000 dòng thuộc đợt chốt MVP.
 
 Trong M4, câu hỏi doanh thu chạy ở chế độ Local đạt **57,9 ms p95** qua 30 request tuần tự sau warmup trên cùng snapshot, với kỳ tháng 12/2025.
+
+Trong M5, Reports CSV đạt **58,5 ms p95** với cùng dữ liệu, kỳ và cách đo. Bộ hồi quy M5 có **98 ca Pytest**, **2 ca giao dịch PostgreSQL chạy riêng**, **6 ca Vitest** và **15 ca Playwright** đạt.
 
 ## Roadmap
 
@@ -117,9 +128,10 @@ Trong M4, câu hỏi doanh thu chạy ở chế độ Local đạt **57,9 ms p95
 | M1–M2 · Nền tảng và nhập liệu | Đã chạy và kiểm thử trên Windows. |
 | M3 · Analytics | Overview, Sales và Customers đã chạy và kiểm thử. Phân tích theo khu vực cần trường khu vực trong schema nguồn. |
 | M4 · AI Copilot | Local đã chạy trên Compose. Gemini đã qua mock, chưa chạy live. |
-| M5–M6 · Báo cáo, cấu hình và chốt MVP | Tiếp tục theo [lộ trình](docs/ROADMAP.md). |
+| M5 · Báo cáo, cấu hình và UX | Reports và Settings đã chạy và kiểm thử trên Windows. |
+| M6 · Chốt MVP | Đo ngưỡng 50.000 dòng, chạy và ghi nghiệm thu trên môi trường sạch, kiểm thử Gemini live khi có khóa Free Tier. |
 
-## MVP dự kiến
+## Chức năng MVP
 
 | Màn hình | Công việc của người dùng |
 | --- | --- |

@@ -6,7 +6,7 @@ Copilot trả lời các câu hỏi Việt/Anh về KPI, xu hướng, xếp hạ
 
 1. API xác thực request và khóa dataset, kỳ, locale. Phạm vi đến từ payload hoặc kỳ mặc định của dataset. Nếu câu hỏi yêu cầu kỳ khác, trả hướng dẫn chỉnh bộ lọc và hỏi lại.
 2. Với chế độ cục bộ, nhận một `query` có kiểu hoặc đối sánh câu hỏi với mẫu Việt/Anh đã kiểm thử. Nếu không xác định được ý định, trả `clarification` và đề xuất câu hỏi mẫu. Query có kiểu luôn chạy được với dataset và kỳ hợp lệ.
-3. Trong M4, quyền kết nối Gemini do người vận hành bật bằng `GEMINI_ENABLED=true` ở backend. Cần model, khóa và lựa chọn Gemini tường minh trên lượt hiện tại. Function Calling đề xuất đúng một tool. Pydantic xác thực tên, kiểu, enum và giới hạn. Backend buộc scope từ bước 1 và giữ nguyên tham số của yêu cầu cục bộ đã nhận diện rõ.
+3. Backend đọc quyền Gemini từ Settings đã lưu trong PostgreSQL. Cần model, khóa và lựa chọn Gemini tường minh trên lượt hiện tại. Function Calling đề xuất đúng một tool. Pydantic xác thực tên, kiểu, enum và giới hạn. Backend buộc scope từ bước 1 và giữ nguyên tham số của yêu cầu cục bộ đã nhận diện rõ.
 4. Gọi Analytics cùng logic với dashboard, tạo evidence nội bộ và áp giới hạn đầu ra. Kỳ rỗng trả `no_data` kèm scope. Lỗi PostgreSQL đi qua API error envelope.
 5. Khi có bằng chứng và đang ở đường Gemini, gửi tập evidence đã lược dữ liệu sang lượt Structured Output riêng. Backend kiểm tra kết quả và dựng câu trả lời Việt/Anh từ template cùng giá trị Analytics. Chế độ cục bộ dựng câu trả lời bằng cùng tập template.
 

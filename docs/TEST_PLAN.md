@@ -62,6 +62,8 @@ Giá trị đơn trung bình là 138 VND, doanh thu trung bình mỗi khách là
 
 Ở M4, `test_copilot.py` đối chiếu bốn tool với Analytics và kiểm tra kỳ rỗng, yêu cầu sai, prompt injection và khóa phạm vi. `test_gemini.py` mô phỏng HTTP qua Google GenAI SDK để kiểm tra hai pha, dữ liệu outbound, phản hồi sai, timeout và quota. `copilot.spec.ts` kiểm chứng chat Local trên Compose, sao chép, thông báo fallback, đổi dataset/kỳ và giao diện 360 px. Dùng fixture giả lập và chạy Gemini tắt trong bộ hồi quy.
 
+Ở M5, `test_reports.py` đối chiếu CSV với bản xem trước, Overview, Customers và Copilot. `test_settings.py` kiểm tra PATCH, quyền truy cập từ origin, trạng thái Gemini và dữ liệu phản hồi. Chạy `powershell -ExecutionPolicy Bypass -File scripts/test-settings-restart.ps1` từ thư mục gốc với Compose đang chạy để kiểm tra cấu hình sau khi API khởi động lại. Script phục hồi cấu hình ban đầu. `reports-settings.spec.ts` kiểm tra tệp tải về, lỗi tải và lưu, đổi ngôn ngữ và điều hướng bảy màn hình ở 1.440, 900 và 360 px.
+
 ## Cổng nghiệm thu và ngân sách tham chiếu
 
 - Máy tham chiếu Windows có ít nhất 4 luồng CPU, RAM 8 GiB và Docker được cấp tối thiểu 2 vCPU cùng 3 GiB RAM. Với fixture tổng hợp 50.000 dòng, mỗi lần trong 3 lượt import CSV/XLSX đo riêng sau khi service sẵn sàng hoàn thành trong 30 giây và bộ nhớ đỉnh container API tối đa 768 MiB. Tạo file có bytes khác giữa các lượt đo để đi qua nhánh parse.

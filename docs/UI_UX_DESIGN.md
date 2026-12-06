@@ -29,14 +29,14 @@ Nhãn giao diện có hai locale và giữ lựa chọn mặc định từ Setti
 | Sales | So sánh doanh thu, lợi nhuận gộp, biên lợi nhuận, số đơn và giá trị đơn trung bình với kỳ trước. Chuyển xu hướng theo ngày/tháng. Chọn sản phẩm hoặc danh mục và chỉ số xếp hạng trong bảng phân trang. |
 | Customers | Thẻ tổng khách, khách mới/quay lại, tỷ lệ quay lại, doanh thu mỗi khách và tỷ lệ mua lặp. Biểu đồ ngày và tần suất mua đi cùng bảng xếp hạng doanh thu có số đơn, ngày mua đầu trong dataset và ngày mua cuối trong kỳ. |
 | AI Copilot | Hiển thị nguồn và kỳ đã khóa, ô nhập và câu hỏi mẫu dùng query có kiểu. Mặc định Local trên mỗi lượt. Gemini có hành động chọn riêng và mô tả dữ liệu gửi đến nhà cung cấp. Có lựa chọn ngôn ngữ trả lời, nút sao chép, badge mode, lý do fallback, thẻ KPI và bảng bằng chứng dưới câu trả lời. |
-| Reports | Bản xem trước KPI hiện tại và kỳ trước, khoảng ngày của từng kỳ và tên nguồn, nút tải CSV theo đúng bộ lọc. Giữ định nghĩa «lợi nhuận gộp» và các tỷ lệ cùng Overview. |
-| Settings | Chọn locale, bật/tắt quyền Gemini, hiển thị cấu hình sẵn/thiếu/tắt và hướng dẫn đặt biến môi trường backend. Có hành động lưu và phản hồi kết quả. |
+| Reports | Bản xem trước KPI hiện tại và kỳ trước, tên nguồn, biểu đồ xu hướng ngày và nút tải CSV theo bộ lọc. Kỳ rỗng vẫn tải được. Bảng phân biệt 0 và giá trị chưa xác định. |
+| Settings | Chọn ngôn ngữ mặc định và quyền Gemini, xem trạng thái API và PostgreSQL. Hiển thị Disabled, Unconfigured hoặc Configured, hướng dẫn điền biến môi trường backend và phản hồi khi lưu. |
 
 ## Trạng thái và khả năng truy cập
 
 - Khi tải dữ liệu, hiện skeleton ở đúng vị trí, đặt `aria-busy` và khóa hành động cần kết quả mới. Upload và Copilot có trạng thái đang xử lý. Hủy yêu cầu cũ hoặc bỏ phản hồi cũ nếu dataset/bộ lọc đã thay đổi.
 - Khi chưa có dataset, hướng người dùng đến Data Sources. Khi kỳ rỗng, giữ kỳ và hướng dẫn đổi khoảng ngày. Báo cáo vẫn có thể xuất giá trị rỗng hoặc 0 có giải thích. Khi tải lỗi, giữ bộ lọc và hiển thị thao tác thử lại cùng request ID khi có. Gemini lỗi hiển thị kết quả cục bộ hoặc gợi ý câu hỏi phù hợp.
 - Mỗi input có label và lỗi liên kết. Hỗ trợ bàn phím cho sidebar, selector, bộ lọc, upload, bảng và dialog. Thông báo kết quả bằng live region. Biểu đồ có chú giải, bảng/đọc số liệu tương đương và dùng dấu hiệu bổ sung cho màu.
-- Ở 360 px, filter và thẻ xếp dọc, bảng nhiều cột có vùng cuộn riêng, trang không cuộn ngang. Khi dùng menu dạng drawer, giữ focus đúng vùng mở và trả focus khi đóng.
+- Ở 360 px, filter và thẻ xếp dọc, bảng nhiều cột có vùng cuộn riêng có thể focus, trang không cuộn ngang. Trên mobile, nút menu mở hay đóng danh sách điều hướng bằng bàn phím. Escape thu gọn menu và đưa focus về nút.
 
 [Yêu cầu](REQUIREMENTS.md) · [REST API](API_DESIGN.md) · [Kế hoạch kiểm thử](TEST_PLAN.md)

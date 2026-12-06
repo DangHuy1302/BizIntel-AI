@@ -71,6 +71,8 @@ Tất cả trường bắt buộc `NOT NULL`, ngoại trừ `products.category`.
 | `sales_lines` | PK `(dataset_id, order_id, line_id)`. FK `(dataset_id, order_id) → sales_orders` và `(dataset_id, product_id) → products`. `quantity` là integer hợp lệ. `unit_price`, `unit_cost` dùng `numeric(9,0)` có CHECK phạm vi, parser từ chối đầu vào có phần lẻ trước khi lưu. |
 | `app_settings` | PK `id` với CHECK `id = 1`. Migration seed đúng một hàng với `default_locale = 'vi'`, `gemini_enabled = false`. Locale thuộc `vi\|en`. |
 
+Migration `0002_app_settings_update` cấp cho tài khoản API quyền UPDATE đúng hai cột `default_locale` và `gemini_enabled`. PATCH chỉ cập nhật các trường đã gửi, vì vậy các cập nhật trên hai cột khác nhau có thể thực hiện độc lập.
+
 - Ràng buộc khai báo dùng hành vi xóa mặc định `NO ACTION`. MVP coi snapshot bất biến sau khi import thành công, không có REST API cập nhật/xóa.
 - Chỉ mục ban đầu ngoài PK và UNIQUE gồm `datasets(imported_at DESC, id DESC)`, `sales_orders(dataset_id, order_date)`, `sales_orders(dataset_id, customer_id, order_date)` và `sales_lines(dataset_id, product_id)`. Khi có kết quả đo, xem truy vấn và chi phí ghi trước khi mở rộng chỉ mục.
 - Truy vấn analytics giữ bộ lọc dataset và ngày trên `sales_orders`. Customer Analytics nhóm đơn trong kỳ theo khách và dùng chỉ mục `(dataset_id, customer_id, order_date)` để tìm đơn đầu tiên trong lịch sử. PostgreSQL materialize tập khách đang hoạt động trong mỗi câu SQL cần dùng phân nhóm, giúp tránh tính lại ngày mua đầu tiên khi nối với xu hướng ngày.

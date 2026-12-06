@@ -37,6 +37,8 @@ KPI bán hàng hiện tại và `comparison.metrics` gồm `revenue`, `gross_pro
 
 CSV tổng hợp UTF-8 BOM có header cố định `dataset_id,from,to,comparison_from,comparison_to,currency,has_data,comparison_has_data,metric,current_value,previous_value`. Mỗi KPI của `Metrics` và `revenue_growth_pct` có một dòng. Ô không xác định để trống. `previous_value` của tăng trưởng để trống vì chỉ dùng cặp kỳ hiện tại và kỳ trước. Filename được dựng từ UUID và ngày. File chỉ xuất cột đã định kiểu và mã KPI do server định nghĩa, giữ số âm hợp lệ. Cùng phạm vi trả số liệu tương đương trong bản xem trước và CSV. [OWASP CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection)
 
+Tên tệp theo mẫu `bizintel-summary-{dataset_id}-{from}-{to}.csv`. Biên `to` trong tên và nội dung CSV là ngày loại trừ. Hai cờ dữ liệu được ghi dưới dạng `true` hoặc `false`. Biểu đồ xem trước đọc chuỗi ngày từ Overview với cùng bộ lọc.
+
 ### Customers
 
 `returning_rate_pct` và `average_customer_revenue` dùng mẫu số là số khách có đơn trong kỳ. `series` đếm khách phân biệt mỗi ngày trong hai nhóm cố định theo kỳ, với từng điểm `{date, new_customers, returning_customers}`. Cùng một khách có thể xuất hiện trong nhiều điểm ngày. Kỳ có dữ liệu bổ sung ngày không có giao dịch với số đếm 0. Kỳ rỗng có `series=[]`.
@@ -47,7 +49,7 @@ CSV tổng hợp UTF-8 BOM có header cố định `dataset_id,from,to,compariso
 
 - `CopilotRequest` nhận đúng một trong hai trường `question` (1–500 ký tự sau trim) và `query` (tool có schema trong [thiết kế Copilot](AI_COPILOT_DESIGN.md#công-cụ-đọc)). Có thêm `locale` tùy chọn (`vi|en`, mặc định nhận diện theo câu hỏi rồi dùng locale mặc định của hệ thống), `mode` (`local|gemini`, mặc định `local`), và cặp `from`, `to`. `query` chỉ dùng với `mode=local`. Trường lạ, tham số tool sai kiểu và body JSON vượt giới hạn 8 KiB bị từ chối.
 - `CopilotResult = {status, mode, locale, scope, answer, evidence, fallback_reason}`. `status` thuộc `answered|no_data|clarification`. `mode` là đường thực thi đã cho kết quả cuối. `answer` là plain text. `evidence` là danh sách typed, rỗng khi cần làm rõ hoặc kỳ rỗng. `fallback_reason` là enum nullable theo [Copilot](AI_COPILOT_DESIGN.md#xử-lý-lỗi-và-ngân-sách).
-- `Settings = {default_locale, gemini_enabled, gemini_status}`. `gemini_status` là `disabled` khi quyền tắt, `unconfigured` khi quyền bật nhưng backend thiếu key hoặc model, `configured` khi có cả hai. Trạng thái suy ra cục bộ. PATCH nhận một hoặc cả hai trường `default_locale` và `gemini_enabled`. Backend đọc `GEMINI_API_KEY`, `GEMINI_MODEL` từ môi trường.
+- `Settings = {default_locale, gemini_enabled, gemini_status}`. `gemini_status` là `disabled` khi quyền tắt, `unconfigured` khi quyền bật nhưng backend thiếu key hoặc model, `configured` khi có cả hai. Trạng thái chỉ kiểm tra cấu hình cục bộ. PATCH nhận một hoặc cả hai trường `default_locale` và `gemini_enabled`, từ chối null, kiểu sai, field lạ và body rỗng. Backend chỉ đọc `GEMINI_API_KEY` và `GEMINI_MODEL` từ môi trường.
 
 ## Lỗi, trace và truy cập
 
@@ -70,9 +72,9 @@ CSV tổng hợp UTF-8 BOM có header cố định `dataset_id,from,to,compariso
 | HTTP | Mã ứng dụng và trường hợp |
 | --- | --- |
 | 400 | `INVALID_REQUEST` cho JSON hoặc multipart lỗi cú pháp. |
-| 403 | `FORBIDDEN_ORIGIN` cho POST import hoặc Copilot từ origin không được phép. |
+| 403 | `FORBIDDEN_ORIGIN` cho POST import, Copilot hoặc PATCH Settings từ origin không được phép. |
 | 404 | `DATASET_NOT_FOUND` cho UUID hợp lệ nhưng vắng mặt. |
-| 413 | `IMPORT_LIMIT_EXCEEDED` khi vượt ngưỡng input, số hàng hoặc giải nén. `REQUEST_LIMIT_EXCEEDED` khi body Copilot vượt giới hạn. |
+| 413 | `IMPORT_LIMIT_EXCEEDED` khi vượt ngưỡng input, số hàng hoặc giải nén. `REQUEST_LIMIT_EXCEEDED` khi body Copilot hoặc Settings vượt 8 KiB. |
 | 415 | `UNSUPPORTED_FILE_TYPE` cho định dạng upload không thuộc hợp đồng. |
 | 422 | `VALIDATION_ERROR` cho tham số hoặc schema sai, `IMPORT_VALIDATION_FAILED` cho nội dung file sai. |
 | 500 | `INTERNAL_ERROR` cho lỗi không dự kiến, trả mô tả an toàn kèm request ID. |

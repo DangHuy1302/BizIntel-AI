@@ -1,6 +1,6 @@
 # Lộ trình phát triển
 
-M0 là giai đoạn 01. Giai đoạn 02 triển khai M1, M2 và phần Overview của M3. Giai đoạn 03 hoàn thiện Sales và Customers của M3. Trong giai đoạn 04, Copilot cục bộ đã chạy trên Compose và adapter Gemini tùy chọn đã qua kiểm thử mock. Smoke test live Gemini cần khóa Free Tier. Xem kết quả chạy và kiểm thử hiện tại trong [README](../README.md).
+M0 là giai đoạn 01. M1–M5 hiện có thể chạy qua Compose trên Windows. M5 bổ sung báo cáo CSV, cấu hình bền vững và giao diện Việt/Anh. M6 đo tải lớn, ghi lại nghiệm thu MVP và kiểm thử Gemini live khi có khóa Free Tier. Xem kết quả hiện tại trong [README](../README.md).
 
 | Milestone | Nội dung | Phụ thuộc | Điều kiện hoàn tất |
 | --- | --- | --- | --- |
