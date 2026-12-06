@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 from app.copilot.contracts import CopilotRequest, CopilotResult
 from app.copilot.gemini_service import run_gemini
 from app.copilot.service import run_local
-from app.db import engine
+from app.db import analytics_connection, engine
 from app.errors import ApiError, limit_error, unsupported_file
 from app.integrations.gemini import GeminiConfig
 from app.repositories import datasets
@@ -28,7 +28,7 @@ from app.services.imports import MAX_FILE_BYTES, read_sales
 from app.services.reports import summary_csv, summary_filename
 from app.services.settings import SettingsPatch, SettingsView, preferences, status_view, update_preferences
 
-app = FastAPI(title="BizIntel AI", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
+app = FastAPI(title="BizIntel AI", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
               redoc_url=None)
 PREFIX = "/api/v1"
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
@@ -150,8 +150,7 @@ def dataset_details(dataset_id: UUID):
 
 @app.get(f"{PREFIX}/datasets/{{dataset_id}}/analytics/overview", response_model=Overview)
 def dataset_overview(dataset_id: UUID, start: str | None = Query(None, alias="from"), to: str | None = None):
-    with engine.connect() as connection:
-        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+    with analytics_connection(engine) as connection:
         return overview(connection, require_dataset(connection, dataset_id), start, to)
 
 
@@ -161,8 +160,7 @@ def dataset_sales(
     group_by: SalesGroup = "day", metric: SalesMetric = "revenue",
     limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0, le=2**63 - 1),
 ):
-    with engine.connect() as connection:
-        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+    with analytics_connection(engine) as connection:
         return sales(connection, require_dataset(connection, dataset_id), start, to,
                      group_by=group_by, metric=metric, limit=limit, offset=offset)
 
@@ -172,15 +170,13 @@ def dataset_customers(
     dataset_id: UUID, start: str | None = Query(None, alias="from"), to: str | None = None,
     limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0, le=2**63 - 1),
 ):
-    with engine.connect() as connection:
-        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+    with analytics_connection(engine) as connection:
         return customers(connection, require_dataset(connection, dataset_id), start, to, limit=limit, offset=offset)
 
 
 @app.get(f"{PREFIX}/datasets/{{dataset_id}}/reports/summary", response_model=ReportSummary)
 def dataset_report(dataset_id: UUID, start: str | None = Query(None, alias="from"), to: str | None = None):
-    with engine.connect() as connection:
-        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+    with analytics_connection(engine) as connection:
         return report_summary(connection, require_dataset(connection, dataset_id), start, to)
 
 
@@ -206,8 +202,7 @@ def patch_settings(patch: SettingsPatch):
 
 
 def load_copilot_scope(dataset_id, data):
-    with engine.connect() as connection:
-        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+    with analytics_connection(engine) as connection:
         dataset = require_dataset(connection, dataset_id)
         start, end = get_period(dataset, data.start, data.end)
         has_data = connection.scalar(select(select(1).where(order_scope(dataset_id, start, end)).exists()))

@@ -5,6 +5,7 @@ from app.copilot.contracts import (
     BreakdownQuery, CustomersQuery, Evidence, MetricEvidence, OverviewQuery, RankedEvidence, TimeEvidence,
     ToolQuery, TrendQuery,
 )
+from app.db import analytics_connection
 from app.services import analytics
 
 MAX_TREND_BUCKETS = 12
@@ -84,6 +85,5 @@ TOOL_REGISTRY = {
 
 def fetch_evidence(engine, dataset, start, end, query):
     handler = TOOL_REGISTRY[type(query)]
-    with engine.connect() as connection:
-        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+    with analytics_connection(engine) as connection:
         return handler(connection, dataset, start, end, query)

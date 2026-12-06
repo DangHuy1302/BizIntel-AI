@@ -1,11 +1,12 @@
 import os
+from contextlib import contextmanager
 
 from sqlalchemy import (
     CHAR, Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey,
     ForeignKeyConstraint, Index, Integer, MetaData, Numeric, SmallInteger,
     String, Table, Uuid, create_engine, func,
 )
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, Engine
 
 metadata = MetaData()
 datasets = Table(
@@ -98,3 +99,14 @@ engine = create_engine(
     connect_args={"connect_timeout": 3, "options": "-c timezone=UTC -c statement_timeout=30000"},
     hide_parameters=True,
 )
+
+
+@contextmanager
+def analytics_connection(database: Engine):
+    with database.connect() as connection:
+        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+        # Keep queries responsive before statistics include newly imported snapshots.
+        # Costs based on stale dataset distributions can favor a repeated large inner scan.
+        connection.exec_driver_sql("SET LOCAL plan_cache_mode = force_custom_plan")
+        connection.exec_driver_sql("SET LOCAL enable_nestloop = off")
+        yield connection
