@@ -3,6 +3,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from io import TextIOWrapper
+from warnings import catch_warnings, filterwarnings
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile, ZipFile
 
@@ -80,7 +81,7 @@ def csv_rows(file, issues):
         stream.detach()
 
 
-def xlsx_rows(file, issues):
+def workbook_rows(file, issues):
     try:
         with ZipFile(file) as archive:
             members = archive.infolist()
@@ -118,9 +119,16 @@ def xlsx_rows(file, issues):
             workbook.close()
     except (BadZipFile, InvalidFileException):
         raise unsupported_file() from None
-    except (ValueError, KeyError, OSError, ParseError, DefusedXmlException, OverflowError):
+    except (ValueError, KeyError, IndexError, TypeError, OSError, RuntimeError, ParseError, DefusedXmlException, OverflowError):
         issues.add("INVALID_WORKBOOK", 1)
         issues.check()
+
+
+def xlsx_rows(file, issues):
+    with catch_warnings():
+        # openpyxl may embed raw cell coordinates and values in diagnostic warnings.
+        filterwarnings("ignore", category=UserWarning, module=r"openpyxl\.")
+        yield from workbook_rows(file, issues)
 
 
 def clean(value):

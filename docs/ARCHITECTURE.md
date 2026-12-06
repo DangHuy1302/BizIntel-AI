@@ -45,7 +45,7 @@ flowchart LR
 | Settings | Lưu lựa chọn ứng dụng, suy ra trạng thái từ biến môi trường backend. |
 | Data access | Repository và SQLAlchemy quản lý session, transaction, truy vấn phạm vi dataset và migration. |
 
-Trong giai đoạn triển khai, backend có thể dùng `app/api/`, `app/services/`, `app/repositories/` và `app/integrations/`. Frontend tổ chức theo màn hình và thành phần dùng chung. Pandas hỗ trợ thao tác dạng bảng trong giới hạn import. Giá trị nghiệp vụ phải qua bước xác thực kiểu trước khi được ghi và tính KPI. PostgreSQL tính các phép tổng hợp trên dữ liệu đã chuẩn hóa.
+Backend tổ chức theo API, dịch vụ, repository và adapter tích hợp. Frontend tổ chức theo màn hình và thành phần dùng chung. Parser đọc CSV bằng thư viện chuẩn Python và đọc XLSX bằng openpyxl ở chế độ read-only. Backend xác thực kiểu trước khi ghi. PostgreSQL tính tổng hợp từ dữ liệu đã chuẩn hóa.
 
 ## Nhập file
 
@@ -110,7 +110,7 @@ flowchart TD
 
 - Compose dự kiến có `web`, `api`, `db` và một volume PostgreSQL. Chỉ publish web tại `127.0.0.1:8080`. API và DB trao đổi qua mạng nội bộ. Web dev dùng Vite proxy và bind loopback. Xác thực Host và Origin cho thao tác ghi từ trình duyệt. Giữ chính sách same-origin và từ chối origin ngoài cấu hình trên các đường ghi.
 - API xử lý upload bằng file tạm có tên do server sinh, trong thư mục riêng, dọn ở mọi nhánh xử lý. Chặn định dạng lạ, kiểm tra cấu trúc XLSX và áp giới hạn dung lượng nén/giải nén trước khi đọc. Dùng một API worker, giới hạn số upload đang xử lý và chạy một parser tại một thời điểm. Các request vượt sức chứa nhận `503` và có thể thử lại. Connection, giới hạn parser và deadline là cấu hình server.
-- Log ghi request ID, route, trạng thái, thời lượng và mã lỗi hoặc fallback. Không ghi tên file, nội dung upload, prompt, phản hồi thô Gemini, khóa hay chuỗi kết nối. Thiết lập timeout ở lời gọi Gemini và ngân sách tổng cho một lượt.
+- Log API ghi request ID, mẫu route, trạng thái, thời lượng và mã lỗi hoặc fallback. Proxy tắt access log và chỉ giữ lỗi mức nghiêm trọng. Cảnh báo parser XLSX có thể chứa giá trị ô được thay bằng chẩn đoán nhập có vị trí. Thiết lập timeout ở lời gọi Gemini và ngân sách tổng cho một lượt.
 - Database role vận hành ứng dụng và role migration tách quyền. Analytics và Copilot dùng session đọc. AI có thể đề xuất tên tool trong allowlist. Backend sở hữu toàn bộ logic truy vấn và dữ liệu truyền ra nhà cung cấp.
 
 [Thiết kế dữ liệu](DATABASE_DESIGN.md) · [REST API](API_DESIGN.md) · [Copilot](AI_COPILOT_DESIGN.md) · [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
