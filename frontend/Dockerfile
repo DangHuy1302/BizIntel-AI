@@ -9,5 +9,6 @@ COPY fixtures/synthetic/business-demo.csv /fixtures/synthetic/business-demo.csv
 RUN npm run build
 
 FROM nginx:alpine
+RUN apk upgrade --no-cache
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html

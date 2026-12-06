@@ -1,7 +1,9 @@
 name: bizintel-ai
 services:
   db:
-    image: postgres:17-alpine
+    build:
+      context: ./backend/docker
+      dockerfile: postgres.Dockerfile
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-bizintel}
       POSTGRES_USER: ${POSTGRES_USER:-bizintel_migrator}
