@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BarChart3, Percent, ShoppingBag, TrendingUp, Wallet } from 'lucide-react'
 import { AnalysisPeriod, AnalyticsFrame, MetricCards, TablePager } from './AnalyticsFrame'
 import type { SalesData, SalesMetric } from './api'
-import { count, displayDay, money, optionalMoney, percentage } from './format'
+import { useLocale } from './localization'
 import { useResource } from './resource'
 import { Loading, RequestError } from './shared'
 import { TrendChart } from './TrendChart'
@@ -10,6 +10,7 @@ import { TrendChart } from './TrendChart'
 const pageSize = 8
 
 function SalesRanking({ endpoint, dates }: { endpoint: string; dates: URLSearchParams }) {
+  const { t, money, count } = useLocale()
   const [group, setGroup] = useState<'product' | 'category'>('product')
   const [metric, setMetric] = useState<SalesMetric>('revenue')
   const [offset, setOffset] = useState(0)
@@ -22,35 +23,36 @@ function SalesRanking({ endpoint, dates }: { endpoint: string; dates: URLSearchP
 
   return <section className="panel ranking">
     <div className="chart-head ranking-head">
-      <div><h2>Xếp hạng {group === 'product' ? 'sản phẩm' : 'danh mục'}</h2><p>Giá trị trong kỳ được chọn · VND</p></div>
+      <div><h2>{group === 'product' ? t('Xếp hạng sản phẩm', 'Product ranking') : t('Xếp hạng danh mục', 'Category ranking')}</h2><p>{t("Giá trị trong kỳ được chọn · VND", "Selected period · VND")}</p></div>
       <div className="analytics-controls">
-        <label>Nhóm xếp hạng<select value={group} onChange={event => {
+        <label>{t('Nhóm xếp hạng', 'Ranking group')}<select value={group} onChange={event => {
           setGroup(event.target.value as typeof group)
           setOffset(0)
-        }}><option value="product">Sản phẩm</option><option value="category">Danh mục</option></select></label>
-        <label>Xếp theo<select value={metric} onChange={event => {
+        }}><option value="product">{t("Sản phẩm", "Product")}</option><option value="category">{t("Danh mục", "Category")}</option></select></label>
+        <label>{t('Xếp theo', 'Rank by')}<select value={metric} onChange={event => {
           setMetric(event.target.value as SalesMetric)
           setOffset(0)
-        }}><option value="revenue">Doanh thu</option><option value="gross_profit">Lợi nhuận gộp</option></select></label>
+        }}><option value="revenue">{t("Doanh thu", "Revenue")}</option><option value="gross_profit">{t("Lợi nhuận gộp", "Gross profit")}</option></select></label>
       </div>
     </div>
-    {result.loading && <Loading label="Đang tải xếp hạng…" />}
+    {result.loading && <Loading label={t("Đang tải xếp hạng…", "Loading rankings…")} />}
     {result.error && <RequestError error={result.error} retry={result.retry} />}
     {result.value && (result.value.items.length ? <>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label="Bảng xếp hạng bán hàng"><table>
-        <thead><tr><th>Hạng</th><th>{group === 'product' ? 'Sản phẩm' : 'Danh mục'}</th><th>Doanh thu</th><th>Lợi nhuận gộp</th></tr></thead>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label={t("Bảng xếp hạng bán hàng", "Sales ranking table")}><table>
+        <thead><tr><th>{t("Hạng", "Rank")}</th><th>{group === 'product' ? t("Sản phẩm", "Product") : t("Danh mục", "Category")}</th><th>{t("Doanh thu", "Revenue")}</th><th>{t("Lợi nhuận gộp", "Gross profit")}</th></tr></thead>
         <tbody>{result.value.items.map((row, index) => <tr key={row.group_key ?? ''}>
-          <td>{offset + index + 1}</td><td className="ranking-name"><b>{row.label ?? 'Chưa phân loại'}</b>
+          <td>{count(offset + index + 1)}</td><td className="ranking-name"><b>{row.label ?? t("Chưa phân loại", "Uncategorized")}</b>
             {group === 'product' && <small>{row.group_key}</small>}</td>
           <td>{money(row.revenue)}</td><td>{money(row.gross_profit)}</td>
         </tr>)}</tbody>
       </table></div>
       {result.value.pagination && <TablePager page={result.value.pagination} change={setOffset} />}
-    </> : <p className="empty-inline">Không có nhóm bán hàng trong kỳ này.</p>)}
+    </> : <p className="empty-inline">{t("Không có nhóm bán hàng trong kỳ này.", "No sales groups for this period.")}</p>)}
   </section>
 }
 
 function SalesDashboard({ base, dates }: { base: string; dates: URLSearchParams }) {
+  const { t, count, displayDay, money, optionalMoney, percentage } = useLocale()
   const [grain, setGrain] = useState<'day' | 'month'>('day')
   const endpoint = base + '/sales'
   const params = new URLSearchParams(dates)
@@ -61,35 +63,35 @@ function SalesDashboard({ base, dates }: { base: string; dates: URLSearchParams 
     {data && <>
       <AnalysisPeriod scope={data.scope} comparison={data.comparison} />
       <MetricCards fluid items={[
-        { label: 'Doanh thu', value: money(data.metrics.revenue), icon: Wallet, color: 'blue',
-          note: 'Kỳ trước ' + money(data.comparison.metrics.revenue) + (data.revenue_growth_pct === null ? '' :
+        { label: t("Doanh thu", "Revenue"), value: money(data.metrics.revenue), icon: Wallet, color: 'blue',
+          note: t("Kỳ trước ", "Previous period ") + money(data.comparison.metrics.revenue) + (data.revenue_growth_pct === null ? '' :
             ' · ' + percentage(data.revenue_growth_pct)) },
-        { label: 'Lợi nhuận gộp', value: money(data.metrics.gross_profit), icon: TrendingUp, color: 'green',
-          note: 'Kỳ trước ' + money(data.comparison.metrics.gross_profit) },
-        { label: 'Biên lợi nhuận', value: percentage(data.metrics.gross_margin_pct), icon: Percent, color: 'cyan',
-          note: data.metrics.gross_margin_pct === null ? 'Doanh thu bằng 0' : 'Kỳ trước ' + percentage(data.comparison.metrics.gross_margin_pct) },
-        { label: 'Đơn hàng', value: count(data.metrics.orders), icon: ShoppingBag, color: 'violet',
-          note: 'Kỳ trước ' + count(data.comparison.metrics.orders) },
-        { label: 'Giá trị đơn trung bình', value: optionalMoney(data.metrics.average_order_value), icon: BarChart3, color: 'blue',
-          note: data.metrics.average_order_value === null ? 'Chưa có đơn hàng' : 'Kỳ trước ' + optionalMoney(data.comparison.metrics.average_order_value) },
+        { label: t("Lợi nhuận gộp", "Gross profit"), value: money(data.metrics.gross_profit), icon: TrendingUp, color: 'green',
+          note: t("Kỳ trước ", "Previous period ") + money(data.comparison.metrics.gross_profit) },
+        { label: t("Biên lợi nhuận", "Gross margin"), value: percentage(data.metrics.gross_margin_pct), icon: Percent, color: 'cyan',
+          note: data.metrics.gross_margin_pct === null ? t("Doanh thu bằng 0", "Revenue is zero") : t("Kỳ trước ", "Previous period ") + percentage(data.comparison.metrics.gross_margin_pct) },
+        { label: t("Đơn hàng", "Orders"), value: count(data.metrics.orders), icon: ShoppingBag, color: 'violet',
+          note: t("Kỳ trước ", "Previous period ") + count(data.comparison.metrics.orders) },
+        { label: t("Giá trị đơn trung bình", "Average order value"), value: optionalMoney(data.metrics.average_order_value), icon: BarChart3, color: 'blue',
+          note: data.metrics.average_order_value === null ? t("Chưa có đơn hàng", "No orders") : t("Kỳ trước ", "Previous period ") + optionalMoney(data.comparison.metrics.average_order_value) },
       ]} />
     </>}
     <section className="panel trend">
-      <div className="chart-head"><div><h2>Xu hướng bán hàng</h2>
+      <div className="chart-head"><div><h2>{t("Xu hướng bán hàng", "Sales trend")}</h2>
         {data && <p>{data.scope.source_name} · VND</p>}</div>
-        <label className="analytics-control">Nhóm thời gian<select value={grain}
+        <label className="analytics-control">{t('Nhóm thời gian', 'Time grouping')}<select value={grain}
           onChange={event => setGrain(event.target.value as typeof grain)}>
-          <option value="day">Theo ngày</option><option value="month">Theo tháng</option>
+          <option value="day">{t("Theo ngày", "Daily")}</option><option value="month">{t("Theo tháng", "Monthly")}</option>
         </select></label>
       </div>
-      {result.loading && <Loading label="Đang tính KPI bán hàng…" />}
+      {result.loading && <Loading label={t("Đang tính KPI bán hàng…", "Calculating sales KPIs…")} />}
       {result.error && <RequestError error={result.error} retry={result.retry} />}
       {data && (data.scope.has_data ? <TrendChart amounts points={data.items.map(item => ({
         key: item.group_key!, label: grain === 'day' ? displayDay(item.group_key!) : item.group_key!.slice(0, 7),
         first: item.revenue, second: item.gross_profit,
-      }))} labels={['Doanh thu', 'Lợi nhuận gộp']} format={value => money(String(value))}
-        tableLabel={grain === 'day' ? 'Xem bảng số liệu theo ngày' : 'Xem bảng số liệu theo tháng'} />
-        : <p className="empty-inline">Không có đơn hàng trong kỳ này. Hãy chọn khoảng ngày khác.</p>)}
+      }))} labels={[t("Doanh thu", "Revenue"), t("Lợi nhuận gộp", "Gross profit")]} format={value => money(String(value))}
+        tableLabel={grain === 'day' ? t("Xem bảng số liệu theo ngày", "View daily figures") : t("Xem bảng số liệu theo tháng", "View monthly figures")} />
+        : <p className="empty-inline">{t("Không có đơn hàng trong kỳ này. Hãy chọn khoảng ngày khác.", "There are no orders in this period. Choose a different date range.")}</p>)}
     </section>
     <SalesRanking endpoint={endpoint} dates={dates} />
   </>

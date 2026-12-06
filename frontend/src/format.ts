@@ -1,15 +1,22 @@
+import type { Locale } from './api'
+
 export function shiftDay(iso: string, days: number) {
   const date = new Date(iso + 'T00:00:00Z')
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
 
-export const money = (value: string) => new Intl.NumberFormat('vi-VN').format(BigInt(value)) + ' ₫'
-export const optionalMoney = (value: string | null) => value === null ? '—' : money(value)
-export const count = (value: number) => new Intl.NumberFormat('vi-VN').format(value)
-export const percentage = (value: string | null) => value === null ? '—' : value.replace('.', ',') + '%'
-export const displayDay = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/')
-export const displayPeriod = (from: string, end: string) => displayDay(from) + ' – ' + displayDay(shiftDay(end, -1))
+export const locales = { vi: 'vi-VN', en: 'en-US' } as const
+const numerals = { vi: new Intl.NumberFormat(locales.vi), en: new Intl.NumberFormat(locales.en) }
+export const money = (value: string, locale: Locale = 'vi') => numerals[locale].format(BigInt(value)) + (locale === 'vi' ? ' ₫' : ' VND')
+export const optionalMoney = (value: string | null, locale: Locale = 'vi') => value === null ? '—' : money(value, locale)
+export const count = (value: number, locale: Locale = 'vi') => numerals[locale].format(value)
+export const percentage = (value: string | null, locale: Locale = 'vi') =>
+  value === null ? '—' : (locale === 'vi' ? value.replace('.', ',') : value) + '%'
+export const displayDay = (iso: string, locale: Locale = 'vi') =>
+  locale === 'vi' ? iso.slice(0, 10).split('-').reverse().join('/') : iso.slice(0, 10)
+export const displayPeriod = (from: string, end: string, locale: Locale = 'vi') =>
+  displayDay(from, locale) + ' – ' + displayDay(shiftDay(end, -1), locale)
 
 export function selectedDays(search: URLSearchParams) {
   const from = search.get('from')

@@ -1,12 +1,16 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-export type TrendPoint = { key: string; label: string; first: string | number; second: string | number }
+import { locales } from './format'
+import { useLocale } from './localization'
 
-const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact' })
+const compact = { vi: new Intl.NumberFormat(locales.vi, { notation: 'compact' }), en: new Intl.NumberFormat(locales.en, { notation: 'compact' }) }
+
+export type TrendPoint = { key: string; label: string; first: string | number; second: string | number }
 
 export function TrendChart({ points, labels, format, tableLabel, amounts = false }: {
   points: TrendPoint[]; labels: readonly [string, string]; format: (value: string | number) => string
   tableLabel: string; amounts?: boolean
 }) {
+  const { t, locale } = useLocale()
   return <>
     <div className="trend-toolbar">
       <div className="legend"><span><i />{labels[0]}</span><span><i />{labels[1]}</span></div>
@@ -17,7 +21,7 @@ export function TrendChart({ points, labels, format, tableLabel, amounts = false
           <CartesianGrid vertical={false} stroke="#e2e8f0" strokeDasharray="4 4" />
           <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} />
           <YAxis width={55} allowDecimals={false} domain={amounts ? ['auto', 'auto'] : [0, 'auto']}
-            tickFormatter={value => compact.format(value)} tickLine={false} axisLine={false} />
+            tickFormatter={value => compact[locale].format(value)} tickLine={false} axisLine={false} />
           <Tooltip content={({ active, payload }) => {
             const point: TrendPoint | undefined = payload?.[0]?.payload
             return active && point ? <div className="panel chart-tooltip"><b>{point.label}</b>
@@ -33,7 +37,7 @@ export function TrendChart({ points, labels, format, tableLabel, amounts = false
     </div>
     <details className="trend-details"><summary>{tableLabel}</summary>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={tableLabel}><table>
-        <thead><tr><th>Thời gian</th><th>{labels[0]}</th><th>{labels[1]}</th></tr></thead>
+        <thead><tr><th scope="col">{t('Thời gian', 'Date')}</th><th scope="col">{labels[0]}</th><th scope="col">{labels[1]}</th></tr></thead>
         <tbody>{points.map(point => <tr key={point.key}><td>{point.label}</td>
           <td>{format(point.first)}</td><td>{format(point.second)}</td></tr>)}</tbody>
       </table></div>
