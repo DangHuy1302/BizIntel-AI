@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from app.main import app, engine
+from app.main import UPLOAD_SLOT, app, engine
 
 SAMPLES = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic"
 
@@ -21,6 +21,14 @@ def test_health_error_hides_exception_details(monkeypatch):
     assert response.status_code == 503
     assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
     assert "private details" not in response.text
+
+
+def test_busy_upload_returns_retryable_error_before_parsing():
+    with TestClient(app, base_url="http://localhost") as client, UPLOAD_SLOT:
+        response = client.post("/api/v1/datasets", files={"file": ("demo.csv", b"test fixture")})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    assert response.headers["X-Request-ID"] == response.json()["error"]["request_id"]
 
 
 @pytest.fixture

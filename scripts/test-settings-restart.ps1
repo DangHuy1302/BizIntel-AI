@@ -1,6 +1,16 @@
 # Run from the repository root against the local Compose stack.
+param(
+    [uri]$BaseUrl = 'http://127.0.0.1:8080',
+    [string[]]$ComposeArgs = @()
+)
+
 $ErrorActionPreference = 'Stop'
-$endpoint = 'http://127.0.0.1:8080/api/v1/settings'
+$webPort = docker compose @ComposeArgs port web 80
+if ($LASTEXITCODE -ne 0 -or $BaseUrl.Scheme -ne 'http' -or $BaseUrl.Host -ne '127.0.0.1' -or
+    $webPort -ne $BaseUrl.Authority) {
+    throw 'The selected Compose project does not own the loopback URL.'
+}
+$endpoint = [uri]::new($BaseUrl, '/api/v1/settings')
 
 function Get-SettingsWhenReady {
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
@@ -27,7 +37,7 @@ $changed = @{
 
 try {
     $written = Set-Settings $changed
-    docker compose restart api
+    docker compose @ComposeArgs restart api
     if ($LASTEXITCODE -ne 0) { throw 'Docker Compose could not restart the API.' }
     $readBack = Get-SettingsWhenReady
     foreach ($field in @('default_locale', 'gemini_enabled', 'gemini_status')) {
